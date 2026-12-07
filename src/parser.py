@@ -36,6 +36,34 @@ USER_AGENT = (
     "Chrome/122.0.0.0 Safari/537.36"
 )
 
+# 2026 WTA 年终总决赛在印第安维尔斯举行，丘网排名明细里仍记作【印第安维尔斯】，
+# 和 3 月的 1000 赛重名。按城市名解析会合并成一站，总决赛分数被算两次。
+WTA_2026_FINALS_SCORES = (
+    Path(__file__).resolve().parents[1] / "data/event_scores/WS_30808_2026.json"
+)
+
+
+def _load_finals_entrants(path: Path = WTA_2026_FINALS_SCORES) -> set[str]:
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))["rows"]
+    except (OSError, ValueError, KeyError):
+        logger.warning(f"WTA finals score cache unreadable: {path}")
+        return set()
+    return {str(row.get("user_id")) for row in rows}
+
+
+def label_wta_finals(details_text: str, user_id, entrants: set[str]) -> str:
+    """Rename the finals entry to 印第安维尔斯年终.
+
+    The source lists the year-end final first, ahead of the slams, so only a
+    leading 印第安维尔斯 from someone who played the final is renamed.
+    """
+    city = "【印第安维尔斯("
+    if str(user_id) in entrants and str(details_text).startswith(city):
+        return "【印第安维尔斯年终(" + details_text[len(city) :]
+    return details_text
+
+
 INT_COLS = {
     "rank": ["rank", "event_num", "title_num", "score"],
     "submission": ["status", "normal_match_id", "normal_match_id_alt"],
@@ -314,6 +342,12 @@ def fetch_table(option: str, page_size: int = 10000, **kwargs):
         df["username"] = df["username_raw"].map(_strip_html)
     if "details" in df.columns:
         df["details_text"] = df["details"].map(_strip_html)
+        if tour == "WS" and option in {"rank", "race"}:
+            entrants = _load_finals_entrants()
+            df["details_text"] = [
+                label_wta_finals(text, uid, entrants)
+                for text, uid in zip(df["details_text"], df["user_id"])
+            ]
     if "players" in df.columns:
         df["players"] = df["players"].str[1:-1].str.split("】 【")
 
