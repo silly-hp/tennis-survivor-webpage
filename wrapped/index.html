@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>签表幸存者 · 2026 年度报告</title>
+<style>
+:root{--ink:#0f1a14;--paper:#f6f3ea;--ball:#d7f23c;--hard:#2456c8;--clay:#b5451f;--grass:#1e6b3c;--miss:#ff6b4a}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{min-height:100vh;min-height:100dvh;background:#060a08;color:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid rgba(246,243,234,.35);border-radius:999px;padding:7px 14px;font-size:13px}
+button:disabled{opacity:.35;cursor:default}
+button.primary{background:var(--ball);border-color:var(--ball);color:var(--ink);font-weight:800}
+
+.picker{width:min(100%,420px);display:grid;gap:14px;padding:12px 6px}
+.picker h1{font-size:34px;line-height:1.15;font-weight:900}
+.picker p{font-size:13px;line-height:1.6;opacity:.75}
+.picker input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(246,243,234,.3);background:rgba(246,243,234,.07);font-size:16px}
+.results{display:grid;gap:4px;max-height:230px;overflow:auto}
+.results button{display:flex;justify-content:space-between;gap:10px;border-radius:10px;text-align:left}
+.results small{opacity:.6;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{background:rgba(215,242,60,.15);border-color:var(--ball)}
+.examples{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.picker a{color:var(--paper);font-size:13px}
+
+.phone{position:relative;width:min(100%,400px);height:calc(100dvh - 70px);max-height:740px;min-height:520px;border-radius:22px;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+.t-ink{background:var(--ink);color:var(--paper)}
+.t-hard{background:var(--hard);color:#fff}
+.t-clay{background:var(--clay);color:#fff6ec}
+.t-grass{background:var(--grass);color:#f2ffe8}
+.t-ball{background:var(--ball);color:var(--ink)}
+.bars{position:absolute;z-index:2;top:12px;left:12px;right:12px;display:flex;gap:3px}
+.bars i{flex:1;height:3px;border-radius:3px;background:currentColor;opacity:.28}
+.bars i.on{opacity:1}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;gap:clamp(8px,1.7vh,14px);padding:40px 26px 26px;overflow:auto}
+.slide>:first-child{margin-top:auto}
+.slide>:last-child{margin-bottom:auto}
+.slide>*{flex-shrink:0;animation:rise .4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide>*{animation:none}}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+.p{font-size:15px;line-height:1.55}
+.p b{font-weight:800}
+.note{font-size:12px;line-height:1.5;opacity:.72}
+.h{font-weight:900;letter-spacing:-.01em;line-height:1.12;overflow-wrap:anywhere}
+.h.xl{font-size:clamp(36px,min(13vw,8vh),56px)}
+.h.lg{font-size:clamp(27px,min(9vw,5.4vh),38px)}
+.h[data-fit]{margin:clamp(14px,3vh,26px) 0;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats div{border-top:2px solid currentColor;padding-top:8px}
+.stats b{display:block;font-size:30px;font-weight:900}
+.stats span{font-size:12px;opacity:.75}
+.season{display:flex;align-items:flex-end;gap:1px;height:110px}
+.season i{flex:1;min-height:3px;background:currentColor;opacity:.5}
+.season i.win,.legend .win{background:var(--ball);opacity:1}
+.season i.out,.legend .out{background:var(--miss);opacity:1}
+.legend{display:flex;gap:14px;font-size:11px}
+.legend i{display:inline-block;width:8px;height:8px;margin-right:5px}
+.rank{display:grid;gap:6px;border-top:2px solid currentColor;padding:10px 0 0;list-style:none}
+.rank li{display:flex;justify-content:space-between;font-size:14px}
+.meter{position:relative;height:8px;margin:14px 10px 4px;background:rgba(255,255,255,.25);border-radius:9px}
+.meter span{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--ball)}
+.meter span.ghost{background:none;box-shadow:inset 0 0 0 2px currentColor}
+.ends{display:flex;justify-content:space-between;font-size:11px;opacity:.75}
+.yoy{display:grid;gap:9px;border-top:2px solid currentColor;padding-top:10px}
+.yoy div{display:grid;grid-template-columns:1fr 48px 52px 56px;gap:6px;align-items:baseline;font-size:14px}
+.yoy div>:not(:first-child){text-align:right}
+.yoy i{font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:1px 6px;justify-self:end;white-space:nowrap}
+.good{background:var(--ball);color:var(--ink)}
+.bad{background:var(--miss);color:var(--ink)}
+.eq{box-shadow:inset 0 0 0 1px currentColor}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions a{font-size:13px;color:inherit;border:1px solid currentColor;border-radius:999px;padding:7px 14px;text-decoration:none}
+.controls{display:flex;gap:8px;align-items:center}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+.sheet img{max-width:100%;max-height:calc(100dvh - 130px);border-radius:14px}
+.sheet p{font-size:12px;opacity:.7}
+.sheet a{font-size:13px;font-weight:800;background:var(--ball);color:var(--ink);border-radius:999px;padding:8px 16px;text-decoration:none}
+</style>
+</head>
+<body>
+
+<section class="picker" id="picker">
+  <a href="../index.html">‹ 返回首页</a>
+  <h1>你的 2026<br>幸存报告</h1>
+  <p>搜索并选中你的账号。选多个账号会<b>合并成一份报告</b>。</p>
+  <input id="q" type="search" placeholder="用户名" autocomplete="off" aria-label="搜索账号">
+  <div class="results" id="results"></div>
+  <div class="chips" id="chips"></div>
+  <button class="primary" id="go" type="button" disabled>生成报告</button>
+  <div class="examples" id="examples"><span>示例：</span></div>
+  <p id="status">正在载入赛季数据…</p>
+</section>
+
+<main class="phone" id="phone" hidden>
+  <div class="bars" id="bars" aria-hidden="true"></div>
+  <section class="slide" id="slide" aria-live="polite"></section>
+</main>
+<nav class="controls" id="controls" hidden>
+  <button type="button" id="prev">‹ 上一页</button>
+  <button type="button" id="back">换账号</button>
+  <button type="button" id="next">下一页 ›</button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-label="分享图片" hidden>
+  <img id="shot" alt="分享图片预览">
+  <p>手机上长按图片可保存</p>
+  <div class="controls">
+    <a id="dl" download="survivor-2026.png">下载图片</a>
+    <button type="button" id="sys" hidden>系统分享</button>
+    <button type="button" id="close">关闭</button>
+  </div>
+</div>
+
+<script src="data.js?v=1"></script>
+<script src="stats.js"></script>
+<script src="cards.js"></script>
+<script>
+if (!window.WRAPPED) {
+  document.getElementById('status').textContent = '赛季数据没有载入成功，请刷新页面重试。';
+  throw new Error('data.js missing');
+}
+const D = window.WRAPPED;
+const engine = WrappedStats.create(D);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const TYPE = { mainstream: '从众派', steady: '稳健派', hunter: '冷门猎手' };
+const VERDICT = { allUp: '全面进化', up: '稳步上升', flat: '稳定发挥', dip: '小幅回调', down: '交了学费' };
+const TAIL = { allUp: '这一年没白打。', up: '方向是对的。', flat: '稳，也是一种本事。', dip: '明年 1 月，一切归零重来。', down: '明年 1 月，一切归零重来。' };
+const DRIFT = { contrarian: '你更特立独行了', mainstream: '你更随波逐流了', stable: '你还是你' };
+const LABEL = { hitRate: '命中率', depth: '存活深度', firstDayRate: '首日出局率', percentile: '超过的幸存者' };
+const CUP_DEADLINE = Date.parse('2026-12-27T23:59:59+08:00');
+const pct = v => v < 0.01 ? '不到 1%' : Math.round(v * 100) + '%';
+
+/* ---------- 账号选择 ---------- */
+let picked = [];
+const stations = id => (D.users[id]['2026'] || []).length;
+const rankOf = id => D.users[id].rank || 1e9;
+const active = Object.keys(D.users).filter(stations).sort((a, b) => rankOf(a) - rankOf(b));
+
+function drawPicker() {
+  const q = $('q').value.trim().toLowerCase();
+  const found = q ? active.filter(id => !picked.includes(id) && (id === q || D.users[id].n.toLowerCase().includes(q))).slice(0, 20) : [];
+  $('results').innerHTML = found.map(id => `<button type="button" data-add="${id}"><span>${esc(D.users[id].n)}</span><small>${D.users[id].rank ? `联合第 ${D.users[id].rank} 名` : '暂无联合排名'}</small></button>`).join('')
+    || (q ? '<p>没有找到 2026 参赛账号</p>' : '');
+  $('chips').innerHTML = picked.map(id => `<button type="button" data-del="${id}" aria-label="移除 ${esc(D.users[id].n)}">${esc(D.users[id].n)} ✕</button>`).join('');
+  $('go').disabled = !picked.length;
+  $('go').textContent = picked.length > 1 ? `合并 ${picked.length} 个账号，生成报告` : '生成报告';
+}
+$('q').oninput = drawPicker;
+$('results').onclick = e => { const b = e.target.closest('[data-add]'); if (b) { picked.push(b.dataset.add); $('q').value = ''; drawPicker(); } };
+$('chips').onclick = e => { const b = e.target.closest('[data-del]'); if (b) { picked = picked.filter(id => id !== b.dataset.del); drawPicker(); } };
+$('go').onclick = () => open(picked);
+
+/* 快捷入口：“我的关注”里存的是用户名。重名时填进搜索框让用户自己挑。 */
+function watched() {
+  try {
+    const s = JSON.parse(localStorage.getItem('ts.watch.v1') || 'null') || {};
+    return { me: s.me || '', others: [...new Set((s.lists || []).flatMap(l => l.users || []))].filter(n => n !== s.me) };
+  } catch (e) { return { me: '', others: [] }; }
+}
+const idsNamed = n => active.filter(id => D.users[id].n === n);
+function useName(n) {
+  const ids = idsNamed(n);
+  if (ids.length === 1) return open(ids);
+  $('q').value = n;
+  drawPicker();
+}
+function shortcut(label, run) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.onclick = run;
+  $('examples').appendChild(b);
+}
+function drawShortcuts() {
+  const { me, others } = watched();
+  $('examples').replaceChildren();
+  const title = t => $('examples').appendChild(Object.assign(document.createElement('span'), { textContent: t }));
+  if (idsNamed(me).length) { title('我：'); shortcut(me, () => useName(me)); }
+  const known = others.filter(n => idsNamed(n).length).slice(0, 6);
+  if (known.length) { title('关注的人（单独查看）：'); known.forEach(n => shortcut(n, () => useName(n))); }
+  const first = active.find(id => D.users[id].rank === 1);
+  if (!idsNamed(me).length && first) { title('没参赛？'); shortcut('看看年度第一的报告', () => open([first])); }
+}
+
+/* ---------- 页面内容 ---------- */
+function build(R) {
+  const S = [], add = (theme, html) => S.push({ theme, html });
+  const c = R.cur, merged = c.accounts.length > 1 || R.ids.length > 1;
+  const who = id => merged ? `（账号 ${esc(D.users[id].n)}）` : '';
+  const champs = c.stations.filter(s => s.champion);
+
+  add('ink', `<p class="kicker">Survivor Wrapped · 2026</p>
+    <h2 class="h xl">你的 2026<br>幸存报告</h2>
+    <p class="p"><b>${R.names.map(esc).join(' + ')}</b></p>
+    <p class="p">${c.stations.length} 站 · ${c.picks} 次选择 · {{N}} 页故事</p>
+    ${merged ? `<p class="note">${R.ids.length} 个账号合并统计</p>` : ''}
+    <p class="note">轻点右侧继续，左侧返回</p>`);
+
+  add('hard', `<p class="kicker">The Season</p><p class="p">这一年，你走过了</p>
+    <h2 class="h xl">${c.stations.length} 站</h2>
+    <div class="stats">
+      <div><b>${c.picks}</b><span>次选择</span></div>
+      <div><b>${c.survived}</b><span>天存活</span></div>
+      <div><b>${c.hitRate}%</b><span>命中率</span></div>
+      <div><b>${c.titles}</b><span>次夺冠</span></div>
+    </div>
+    <p class="p">平均每次参赛活过 <b>${(c.survived / c.entries).toFixed(1)}</b> 天。</p>
+    ${merged ? `<p class="note">${c.entries} 次参赛来自 ${c.accounts.length} 个账号，同一站只算一站。</p>` : ''}`);
+
+  add('ink', `<p class="kicker">Season Map</p><p class="p">一站一根柱子，越高活得越久${merged ? '（取最好的账号）' : ''}</p>
+    <div class="season" role="img" aria-label="${c.stations.length} 站存活深度，${champs.length} 站夺冠">${c.stations.map(s =>
+      `<i class="${s.champion ? 'win' : s.zero ? 'out' : ''}" style="height:${Math.round(s.depth * 100)}%" title="${s.tour} ${esc(s.station)}"></i>`).join('')}</div>
+    <div class="legend"><span><i class="win"></i>夺冠</span><span><i class="out"></i>首日出局</span></div>
+    <h2 class="h lg">${champs.length ? `${champs.slice(-3).map(s => esc(s.station)).join('、')}<br>你活到了最后` : '冠军还在路上'}</h2>
+    <p class="p">${champs.length > 3 ? `全年 ${champs.length} 站夺冠，以上是最近三站。` : ''}${merged ? '各账号合计' : ''}首日出局 <b>${c.zeros}</b> 次。</p>`);
+
+  const top = c.trusted[0];
+  add('grass', `<p class="kicker">Most Trusted</p><p class="p">你最信任的球员</p>
+    <h2 class="h xl">${esc(top.name)}</h2>
+    <p class="p">你选了 <b>${top.picks}</b> 次，其中 <b>${top.wins}</b> 次过关。</p>
+    <ol class="rank">${c.trusted.map((p, i) => `<li><span>${i + 1}　${esc(p.name)}</span><b>${p.picks} 次</b></li>`).join('')}</ol>`);
+
+  if (c.niche.length) {
+    const shown = c.niche.slice(0, 5);
+    add('hard', `<p class="kicker">剑走偏锋</p><p class="p">这些球员，你选得比大多数人都多</p>
+      <h2 class="h xl">${esc(shown[0].name)}</h2>
+      <p class="p">你选了 <b>${shown[0].count}</b> 次${who(shown[0].id)}，超过 <b>${shown[0].percentile}%</b> 的幸存者。</p>
+      <ol class="rank">${shown.map(x => `<li><span>${esc(x.name)}　${x.count} 次</span><b>超过 ${x.percentile}%</b></li>`).join('')}</ol>
+      <p class="note">${c.niche.length > shown.length ? `共 ${c.niche.length} 位球员达标，这里列前 ${shown.length} 位。` : ''}达标：同一账号选某球员至少 3 次，且次数超过 85% 的账号（没选过的记 0 次）。</p>`);
+  }
+
+  if (c.traps.length) {
+    const top = c.traps[0], tied = c.traps.filter(x => x.count === top.count);
+    add('ink', `<p class="kicker">你的杀手</p><p class="p">你选了谁，被带走得最多</p>
+      <h2 class="h ${tied.length > 1 ? 'lg' : 'xl'}">${tied.slice(0, 3).map(x => esc(x.name)).join('<br>')}</h2>
+      <p class="p">${tied.length > 1 ? `各带走你 <b>${top.count}</b> 次${tied.length > 3 ? `，并列的共 ${tied.length} 位` : ''}。`
+        : `你选了 <b>${top.picks}</b> 次，其中 <b>${top.count}</b> 次因此出局。`}</p>
+      <ol class="rank">${c.traps.slice(0, 5).map(x => `<li><span>${esc(x.name)}　选 ${x.picks} 次</span><b>带走 ${x.count} 次</b></li>`).join('')}</ol>
+      <p class="note">输球和退赛都算，不含年终总决赛。</p>`);
+  }
+
+  if (c.killers.length) {
+    const k = c.killers[0], again = R.prev && R.prev.killers[0] && R.prev.killers[0].name === k.name;
+    add('clay', `<p class="kicker">你的克星</p><p class="p">赢下你的选择、送走你最多次的球员</p>
+      <h2 class="h xl">${esc(k.name)}</h2>
+      <p class="p">你的选择有 <b>${k.count}</b> 次输给了${esc(k.name)}。</p>
+      ${again ? `<p class="p"><b>又是同一个人。</b>去年带走你最多的也是${esc(k.name)}。</p>` : ''}
+      ${c.killers.length > 1 ? `<ol class="rank">${c.killers.slice(1).map((x, i) => `<li><span>${i + 2}　${esc(x.name)}</span><b>${x.count} 次</b></li>`).join('')}</ol>` : ''}`);
+  }
+
+  if (c.bold) add('ball', `<p class="kicker">Boldest Pick</p><p class="p">你最大胆的一次</p>
+    <h2 class="h lg">只有 ${pct(c.bold.share)} 的人<br>和你站在一起</h2>
+    <p class="p">${c.bold.tour} ${esc(c.bold.station)}第 ${c.bold.day} 天，你选了<b>${esc(c.bold.player)}</b>${who(c.bold.id)}，活了下来。</p>`);
+
+  if (c.close) add('ink', `<p class="kicker">So Close</p><p class="p">没拿冠军的站里，走得最远的一次</p>
+    <h2 class="h xl">${esc(c.close.station)}</h2>
+    <p class="p">${c.close.tour} · ${c.close.days} 天里你走过了 <b>${c.close.day}</b> 天${who(c.close.id)}。</p>`);
+
+  if (c.style) add('grass', `<p class="kicker">Survivor Type</p><p class="p">你的幸存者类型</p>
+    <h2 class="h xl">${TYPE[c.style.type]}</h2>
+    <div class="meter"><span style="left:${c.style.meter}%"></span></div>
+    <div class="ends"><span>随波逐流</span><span>特立独行</span></div>
+    <p class="p">平均有 <b>${c.style.pop}%</b> 的人和你选同一个球员。你比 <b>${c.style.meter}%</b> 的幸存者更特立独行。</p>`);
+
+  const v = R.vs;
+  const missing = R.prev ? R.ids.filter(id => !R.prev.accounts.includes(id)) : [];
+  const missNote = v && missing.length ? `<p class="note">${missing.map(id => esc(D.users[id].n)).join('、')} 在 2025 没有记录，去年数据只含其余账号。</p>` : '';
+  if (v && v.style) {
+    const s = v.style;
+    add('ink', `<p class="kicker">Style Drift · 2025 → 2026</p><p class="p">和去年比</p>
+      <h2 class="h xl">${DRIFT[s.direction]}</h2>
+      <p class="p">${s.prev.type === s.cur.type ? `两年都是<b>${TYPE[s.cur.type]}</b>` : `${TYPE[s.prev.type]} → <b>${TYPE[s.cur.type]}</b>`}</p>
+      <div class="meter"><span class="ghost" style="left:${s.prev.meter}%"></span><span style="left:${s.cur.meter}%"></span></div>
+      <div class="ends"><span>随波逐流</span><span>特立独行</span></div>
+      <p class="note">空心点是 2025（${s.prev.meter}），实心点是 2026（${s.cur.meter}）。</p>
+      <p class="p">去年的五大心腹，今年还留着 <b>${s.kept}</b> 个。${s.trustedPrev === s.trustedCur ? `头号还是${esc(s.trustedCur)}。` : `头号从${esc(s.trustedPrev)}换成了${esc(s.trustedCur)}。`}</p>${missNote}`);
+  }
+  if (v) {
+    const badge = m => m.result === 'flat' ? '<i class="eq">持平</i>' :
+      `<i class="${m.result === 'better' ? 'good' : 'bad'}">${m.result === 'better' ? '进步' : '退步'} ${Math.abs(m.cur - m.prev)}</i>`;
+    add('hard', `<p class="kicker">2025 vs 2026</p><p class="p">和去年的自己比</p>
+      <h2 class="h xl">${VERDICT[v.verdict]}</h2>
+      <div class="yoy"><div class="note"><span></span><span>2025</span><span>2026</span><span></span></div>
+        ${v.metrics.map(m => `<div><span>${LABEL[m.key]}</span><span>${m.prev}%</span><b>${m.cur}%</b>${badge(m)}</div>`).join('')}
+        <div><span>夺冠（不计分）</span><span>${R.prev.titles}</span><b>${c.titles}</b><span></span></div></div>
+      <p class="p">${TAIL[v.verdict]}</p>
+      <p class="note">2025 参赛 ${R.prev.stations.length} 站，2026 参赛 ${c.stations.length} 站，按比例比较。2025 的百分位为估算值。</p>${missNote}`);
+  }
+
+  const m = R.mate;
+  if (m) add('clay', `<p class="kicker">Soulmate</p><p class="p">和你选得最像的人</p>
+    <h2 class="h lg" data-fit>${esc(m.name)}</h2>
+    <p class="p">${m.shared} 个共同比赛日，选择重合 <b>${m.agreement}%</b>。冷门选择撞在一起，分量更重。</p>
+    ${m.win ? `<p class="p">最默契：${m.win.tour} ${esc(m.win.station)}第 ${m.win.day} 天，你们都选了<b>${esc(m.win.player)}</b>并活了下来，全场只有 ${pct(m.win.share)}。</p>` : ''}
+    ${m.fall ? `<p class="p">也一起倒下过：${m.fall.tour} ${esc(m.fall.station)}第 ${m.fall.day} 天的${esc(m.fall.player)}。</p>` : ''}`);
+
+  add('ball', `<p class="kicker">Final Standing</p><p class="p">2026 赛季收官，你</p>
+    <h2 class="h xl">超过 ${c.percentile}%</h2>
+    <p class="p">的幸存者${who(c.percentileId)}。</p>
+    <p class="note">${c.rank ? `联合冠军榜第 ${c.rank} 名。` : ''}${merged ? '合并报告不累加积分，取最好的账号。' : ''}</p>`);
+
+  const growth = v && ['allUp', 'up', 'flat'].includes(v.verdict);
+  add('ink', `<p class="kicker">Share</p><h2 class="h lg">选一张<br>发给朋友</h2>
+    <div class="actions">
+      <button type="button" class="primary" data-card="summary">年度总结</button>
+      ${c.style ? '<button type="button" data-card="type">幸存者类型</button>' : ''}
+      ${growth ? '<button type="button" data-card="growth">个人成长</button>' : ''}
+      ${m ? '<button type="button" data-card="mate">灵魂搭档</button>' : ''}
+    </div>
+    <div class="actions"><button type="button" data-copy>复制报告链接</button><a href="../index.html">回首页</a></div>
+    ${Date.now() < CUP_DEADLINE ? `<p class="note">联合杯报名中，截止 12 月 27 日 23:59。</p>
+    <div class="actions"><a href="../combined_cup.html">去报名联合杯 →</a></div>` : ''}`);
+  return S;
+}
+
+/* ---------- 翻页 ---------- */
+let R = null, S = [], cur = 0;
+function show(k) {
+  cur = Math.max(0, Math.min(S.length - 1, k));
+  $('phone').className = 'phone t-' + S[cur].theme;
+  $('slide').innerHTML = S[cur].html.replace('{{N}}', S.length);
+  $('slide').scrollTop = 0;
+  // 用户名长短不一：放不下就逐级缩小，保持一行
+  for (const el of $('slide').querySelectorAll('[data-fit]')) {
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth && size > 14) el.style.fontSize = --size + 'px';
+  }
+  $('bars').innerHTML = S.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('');
+  $('prev').disabled = cur === 0;
+  $('next').disabled = cur === S.length - 1;
+}
+function view(report) {
+  $('picker').hidden = report;
+  $('phone').hidden = $('controls').hidden = !report;
+}
+function open(ids, page = 0) {
+  R = engine.report(ids);
+  if (!R) return;
+  S = build(R);
+  view(true);
+  history.replaceState(null, '', '?u=' + ids.join(','));
+  show(page);
+}
+$('prev').onclick = () => show(cur - 1);
+$('next').onclick = () => show(cur + 1);
+$('back').onclick = () => { history.replaceState(null, '', location.pathname); view(false); drawPicker(); drawShortcuts(); };
+$('phone').onclick = e => {
+  const card = e.target.closest('[data-card]');
+  if (card) return share(card.dataset.card);
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    const done = ok => { copy.textContent = ok ? '已复制' : '复制失败，请复制地址栏'; };
+    return navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)) : done(false);
+  }
+  if (e.target.closest('a,button')) return;
+  const box = $('phone').getBoundingClientRect();
+  show(cur + (e.clientX - box.left < box.width * .3 ? -1 : 1));
+};
+document.addEventListener('keydown', e => {
+  if (!$('sheet').hidden) { if (e.key === 'Escape') $('sheet').hidden = true; return; }
+  if ($('phone').hidden) return;
+  if (e.key === 'ArrowRight') show(cur + 1);
+  if (e.key === 'ArrowLeft') show(cur - 1);
+});
+
+/* ---------- 分享图片 ---------- */
+let file = null;
+function share(kind) {
+  const canvas = WrappedCards.draw(kind, R, { TYPE, VERDICT, LABEL, pct });
+  const url = canvas.toDataURL('image/png');
+  $('shot').src = url;
+  $('dl').href = url;
+  $('dl').download = `survivor-2026-${kind}.png`;
+  $('sheet').hidden = false;
+  $('sys').hidden = true;
+  canvas.toBlob(blob => {
+    file = new File([blob], `survivor-2026-${kind}.png`, { type: 'image/png' });
+    $('sys').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+  });
+}
+$('sys').onclick = () => navigator.share({ files: [file] }).catch(() => {});
+$('close').onclick = () => { $('sheet').hidden = true; };
+
+/* ---------- 深链：?u=10103,39368 ---------- */
+const params = new URLSearchParams(location.search);
+const linked = (params.get('u') || '').split(',').filter(id => D.users[id]);
+$('status').textContent = '赛季数据截至 2026 年终总决赛。数据仅供参考，以官方为准。';
+drawShortcuts();
+if (linked.length) { picked = [...new Set(linked)]; open(picked); }
+else if (params.get('name')) useName(params.get('name'));  // 首页“直接看我的报告”
+drawPicker();
+</script>
+</body>
+</html>

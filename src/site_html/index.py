@@ -4,7 +4,7 @@ from __future__ import annotations
 import html
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -20,6 +20,11 @@ from site_html.state import VERSION
 
 _TOURS = ("ATP", "WTA")
 _SWING_LABEL = {"hard": "Hard-Court Swing", "clay": "Clay-Court Swing", "grass": "Grass-Court Swing"}
+
+# 2026 年度报告（静态页面在仓库根目录 wrapped/，数据由 src/wrapped_data.py 生成）。
+# 首页只有顶部这一个入口：休赛周是大卡，比赛周是一条可关闭的横幅；过了推广期就不再显示。
+WRAPPED_HREF = "wrapped/index.html"
+WRAPPED_PROMO_UNTIL = date(2027, 2, 1)
 
 
 def _fmt_name_chips(names: list[str], limit: int = 4) -> str:
@@ -172,6 +177,36 @@ def _rest_card_html(tour: str, next_card, last_card) -> str:
         </article>"""
 
 
+# ── 2026 年度报告 ─────────────────────────────────────────────────────────────
+def _wrapped_hero_html(week_data: Optional[dict]) -> str:
+    """休赛周的首页主位。保留两条“下一站”信息，压成一行。"""
+    upcoming = []
+    for tour in _TOURS:
+        nxt = _card(week_data, tour, "next")
+        if nxt is not None and getattr(nxt, "city", ""):
+            upcoming.append(f"{tour} 下一站 {html.escape(nxt.city)}（{_mmdd(nxt.week_start)}）")
+        else:
+            upcoming.append(f"{tour} 下一站待公布")
+    return f"""\
+    <section class="wr-hero" aria-labelledby="wrTitle">
+        <span class="wr-eye">Survivor Wrapped · 2026</span>
+        <h2 id="wrTitle">你的 2026 幸存报告</h2>
+        <div class="wr-actions">
+            <a class="wr-btn" href="{WRAPPED_HREF}">生成我的年度报告 →</a>
+            <a class="wr-btn wr-me" href="{WRAPPED_HREF}" hidden></a>
+        </div>
+        <span class="wr-next">本周休赛 · {" · ".join(upcoming)}</span>
+    </section>"""
+
+
+def _wrapped_banner_html() -> str:
+    return f"""\
+    <div class="wr-banner" id="wrBanner">
+        <a href="{WRAPPED_HREF}"><b>2026 年度报告</b><span>看看你这一年 →</span></a>
+        <button type="button" aria-label="关闭年度报告横幅">✕</button>
+    </div>"""
+
+
 def _off_week_html(week_data: Optional[dict]) -> str:
     items = []
     for tour in _TOURS:
@@ -199,11 +234,11 @@ def _off_week_html(week_data: Optional[dict]) -> str:
     </section>"""
 
 
-def _this_week_html(week_data, trends, weather) -> str:
+def _this_week_html(week_data, trends, weather, promo: bool = False) -> str:
     wx = _weather_by_tour(weather)
     live = {t: _card(week_data, t, "this") for t in _TOURS}
     if not any(live.values()):
-        return _off_week_html(week_data)
+        return _wrapped_hero_html(week_data) if promo else _off_week_html(week_data)
     trends = trends or {}
     # 一站已有选人记录、另一站尚未开始时：有数据的放前面占宽列，待开始的收窄
     started = [t for t in _TOURS if live[t] is not None and trends.get(t)]
@@ -222,7 +257,8 @@ def _this_week_html(week_data, trends, weather) -> str:
             )
     solo = " solo" if sum(c is not None for c in live.values()) == 1 else ""
     solo += " lopsided" if lopsided else ""
-    return f"""\
+    banner = _wrapped_banner_html() + "\n" if promo else ""
+    return banner + f"""\
     <section class="block">
         <h2 class="block-hd">本周赛况</h2>
         <div class="ev-grid{solo}">
@@ -404,6 +440,7 @@ _GUIDE = [
     ("杀手榜", "哪些球员淘汰了最多幸存者，可看本赛季与历年总榜。"),
     ("幸存者赛历", "按年份、级别浏览每站赛事的本站得分与冠军。"),
     ("幸存者生涯统计", "个人生涯参赛、夺冠、连胜与存活率；联合页把 ATP 与 WTA 加在一起。H2H 查你与某位球员的胜负。"),
+    ("年度报告", "2026 赛季个人回顾；多个账号可以合并成一份，并生成分享图片。"),
 ]
 
 
@@ -521,6 +558,26 @@ body:not(.dark) .atp .ev-eye{filter:brightness(.72);}
     border-top:3px solid var(--primary);min-width:170px;}
 .off-next.atp{border-top-color:var(--secondary);}
 .off-next span:last-child{font-size:12px;color:var(--muted);}
+
+/* 2026 年度报告：固定配色，深浅主题下一致 */
+.wr-hero{background:#0f1a14;color:#f6f3ea;border-radius:16px;padding:32px;margin-bottom:36px;
+    display:flex;flex-direction:column;gap:12px;align-items:flex-start;
+    background-image:radial-gradient(circle at 100% 0,transparent 90px,rgba(215,242,60,.16) 91px 108px,transparent 109px 138px,
+    rgba(215,242,60,.12) 139px 156px,transparent 157px 186px,rgba(215,242,60,.08) 187px 204px,transparent 205px);}
+.wr-eye{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#d7f23c;}
+.wr-hero h2{font-family:"Songti SC","STSong",serif;font-size:clamp(28px,5vw,40px);line-height:1.2;}
+.wr-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.wr-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#d7f23c;
+    color:#0f1a14;font-size:14px;font-weight:700;text-decoration:none;}
+.wr-btn.wr-me{background:transparent;color:#f6f3ea;border:1px solid rgba(246,243,234,.45);}
+.wr-btn[hidden]{display:none;}
+.wr-next{font-size:12px;color:#93a197;}
+.wr-banner{display:flex;align-items:center;gap:8px;background:#0f1a14;color:#f6f3ea;border-radius:12px;
+    padding:4px 8px 4px 16px;margin-bottom:24px;}
+.wr-banner[hidden]{display:none;}
+.wr-banner a{flex:1;display:flex;gap:12px;flex-wrap:wrap;align-items:center;min-height:44px;color:inherit;text-decoration:none;font-size:14px;}
+.wr-banner b{color:#d7f23c;}
+.wr-banner button{width:40px;height:40px;border:0;background:none;color:#93a197;font:inherit;cursor:pointer;}
 
 /* picks */
 .pk-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
@@ -651,6 +708,9 @@ footer{margin-top:24px;padding-top:20px;border-top:1px solid var(--border2);disp
     .guide-grid{grid-template-columns:1fr;}
     .notice{margin:auto;width:min(560px, calc(100% - 32px));max-width:560px;border-radius:16px;}
     .off-week{padding:24px;}
+    .wr-hero{padding:24px 20px;}
+    .wr-actions,.wr-btn{width:100%;}
+    .wr-btn{justify-content:center;}
 }
 @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none !important;transition:none !important;}
@@ -668,6 +728,23 @@ _JS_INDEX = r"""
   }
   seg.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.tour)));
   try{const t=localStorage.getItem('navTour');if(t&&document.querySelector('.nav-grid[data-group="'+t+'"]'))pick(t);}catch(e){}
+
+  // ── 年度报告：关注页设了“我”时给一键入口；横幅关掉后不再出现 ──
+  const mine=document.querySelector('.wr-me');
+  if(mine){
+    try{
+      const me=(JSON.parse(localStorage.getItem('ts.watch.v1')||'null')||{}).me;
+      if(me){ mine.href+='?name='+encodeURIComponent(me); mine.textContent='直接看 '+me+' 的报告'; mine.hidden=false; }
+    }catch(e){}
+  }
+  const banner=document.getElementById('wrBanner');
+  if(banner){
+    const KEY='ts.wrapped2026.dismissed';
+    try{ banner.hidden=localStorage.getItem(KEY)==='1'; }catch(e){}
+    banner.querySelector('button').addEventListener('click',()=>{
+      banner.hidden=true; try{ localStorage.setItem(KEY,'1'); }catch(e){}
+    });
+  }
 
   // ── hourly weather toggles ──
   document.querySelectorAll('.wx-toggle').forEach(btn=>{
@@ -857,6 +934,7 @@ def render_index(
         f'<div class="guide-item"><b>{html.escape(t)}</b>{html.escape(d)}</div>' for t, d in _GUIDE
     )
 
+    promo = date.today() < WRAPPED_PROMO_UNTIL
     page = str(output_path)
     site_href = html.escape(_site_css_href(page), quote=True)
     index_css = html.escape(asset_url("index.css", _CSS_INDEX, page), quote=True)
@@ -904,7 +982,7 @@ def render_index(
         <span class="live-pill"><span class="live-dot"></span>{updated} 更新</span>
     </div>
 
-{_this_week_html(week_data, trends, weather)}
+{_this_week_html(week_data, trends, weather, promo)}
 {_picks_html(week_data, picks)}
 {_last_week_html(week_data)}
     <section class="block">
