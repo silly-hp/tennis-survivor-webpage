@@ -131,7 +131,7 @@
 
 **3.1-6 完成说明：**
 - shell 支持 `css_assets` / `defer_js`；脚本顺序为 `table.js →（页面脚本）→ header.js`。
-- 排名 / show：`rank.css` + `hist.js` + `rank.js`；关注：`hist.js` + `watch.js`；冠军榜：`champion.js`；killer 详情：`killer-detail.js`（`ready()` 兼容 defer）；赛事 / 赛历的 `CSS_RANK` 也改为外链 `rank.css`。
+- 排名 / show：`rank.css` + `hist.js` + `rank.js`；关注：`hist.js` + `watch.js`；冠军榜：`champion.js`；杀手榜 / 克星榜：`killer.css` + `killer.js`，数据在 `data/gen/killer_{atp,wta}.js`（8 + 4 个页面共用）；赛事 / 赛历的 `CSS_RANK` 也改为外链 `rank.css`。
 - 汇总栏、breakdown boot、career detail 等按页插值脚本仍内嵌。完整联网 A/B 对比留待合入前抽检。
 
 **3.1-7 完成说明：**

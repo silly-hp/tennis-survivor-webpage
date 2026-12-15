@@ -4,12 +4,14 @@ import json
 import numpy as np
 import os
 import pandas as pd
+import re
 from datetime import datetime, timedelta
 from event_calendar import load_draw_matches
 from home_weeks import load_calendar_json
 from logger import get_logger
 from parser import fetch_survivor_calendar_event_df, fetch_table
 from pathlib import Path
+from site_html.types_meta import champion_type_label
 from survivor_html import render_h2h_page
 
 try:
@@ -630,52 +632,29 @@ def prepare_h2h_for_render(
     return out[ordered_cols]
 
 
-def compute_killer_stats(df: pd.DataFrame, disasters: pd.DataFrame | None = None):
-    killer_df = (
-        df.groupby(["player", "tournament", "season"])
-        .agg(
-            选择人数=("user_id", "size"),
-            杀人人数=("result", lambda x: (x == "L").sum()),
-        )
-        .reset_index()
-    )
-    agg_df = killer_df.groupby("player", as_index=False).agg(
-        选择人数=("选择人数", "sum"),
-        带走人数=("杀人人数", "sum"),
-        最高单次带走人数=("杀人人数", "max"),
-    )
-    agg_df["杀人率"] = (agg_df["带走人数"] / agg_df["选择人数"]).map(
-        lambda x: f"{x:.2%}"
-    )
-    agg_df = agg_df.sort_values(
-        by=["带走人数", "杀人率", "最高单次带走人数"], ascending=False
-    ).reset_index(drop=True)
-    agg_df["排名"] = agg_df.index + 1
-    agg_df = agg_df.rename({"player": "球员"}, axis=1)
-
-    cols = ["排名", "球员", "带走人数", "杀人率", "最高单次带走人数", "选择人数"]
-    if disasters is not None:
-        tops = top_disasters(disasters)
-        agg_df["_惨案"] = agg_df["球员"].map(lambda p: tops.get(p, ["-"] * DISASTER_TOP_N))
-        cols.append("_惨案")
-    return agg_df.loc[:, cols]
-
-
 FINALS_TYPE = "年终总决赛"
-DISASTER_TOP_N = 3
+
+
+def _event_key(season, tour: str, city: str, week_start_date) -> tuple:
+    """Event identity shared by the calendar cache and h2h_records.csv.
+
+    The city alone is not enough: in 2026 the March WTA1000 and the year-end
+    finals are both 印第安维尔斯, so the start date is part of the key.
+    """
+    return int(season), tour, city, str(week_start_date)[:10]
 
 
 def _load_event_index(
     calendar_dir: str, seasons: tuple[int, ...]
 ) -> dict[tuple, tuple[str, str]]:
-    """(season, tour, tournament) -> (event_id, event type) from the calendar cache."""
+    """``_event_key`` -> (event_id, event type) from the calendar cache."""
     events: dict[tuple, tuple[str, str]] = {}
     for year in seasons:
         path = Path(calendar_dir) / f"calendar_{year}.json"
         if not path.exists():
             continue
         for row in load_calendar_json(path).itertuples():
-            events[(int(row.year), row.tour, row.city)] = (
+            events[_event_key(row.year, row.tour, row.city, row.week_start_date)] = (
                 str(row.event_id),
                 str(row.type),
             )
@@ -726,38 +705,14 @@ def exclude_finals(
     finals = {key for key, (_, kind) in events.items() if kind == FINALS_TYPE}
     if not finals:
         return h2h_df
-    keys = list(zip(h2h_df["season"].astype(int), h2h_df["tour"], h2h_df["tournament"]))
+    keys = map(
+        _event_key,
+        h2h_df["season"],
+        h2h_df["tour"],
+        h2h_df["tournament"],
+        h2h_df["week_start_date"],
+    )
     return h2h_df.loc[[key not in finals for key in keys]]
-
-
-def format_disaster(row, other: str = "opponent", verb: str = "负") -> str:
-    """Pipe-joined fields for the page: ``2025九江|R1|对手|162|负``."""
-    return (
-        f"{int(row.season)}{row.tournament}|{row.round}|{getattr(row, other)}"
-        f"|{int(row.kills)}|{verb}"
-    )
-
-
-def top_disasters(
-    disasters: pd.DataFrame,
-    n: int = DISASTER_TOP_N,
-    by: str = "player",
-    other: str = "opponent",
-    verb: str = "负",
-) -> dict[str, list[str]]:
-    """``by`` -> its ``n`` costliest disasters as text, padded with ``-``.
-
-    Killer board: ``by=player`` (the pick who lost), shown against ``opponent``.
-    Nemesis board: ``by=opponent`` (the winner), shown against ``player``.
-    """
-    out: dict[str, list[str]] = {}
-    ordered = disasters.sort_values(
-        ["kills", "season", "day"], ascending=[False, False, True]
-    )
-    for who, group in ordered.groupby(by, sort=False):
-        lines = [format_disaster(row, other, verb) for row in group.head(n).itertuples()]
-        out[who] = lines + ["-"] * (n - len(lines))
-    return out
 
 
 def build_disaster_table(
@@ -766,8 +721,8 @@ def build_disaster_table(
     seasons: tuple[int, ...] = tuple(SEASONS),
 ) -> pd.DataFrame:
     """
-    One row per (season, tour, tournament, player) 惨案: the player lost on a
-    pick day and took ``kills`` pickers with them.
+    One row per (season, tour, tournament, week_start_date, player) 惨案: the
+    player lost on a pick day and took ``kills`` pickers with them.
 
     ``opponent`` is the winner of the match the player lost, read from the draw
     cache (empty when no loss is found). Year-end finals are excluded: they are
@@ -778,7 +733,7 @@ def build_disaster_table(
     h2h_all = pd.read_csv(csv_path)
     lost = h2h_all.loc[h2h_all["result"] == "L"]
     disasters = (
-        lost.groupby(["season", "tour", "tournament", "player"])
+        lost.groupby(["season", "tour", "tournament", "week_start_date", "player"])
         .agg(day=("day", "first"), kills=("user_id", "size"))
         .reset_index()
     )
@@ -788,7 +743,9 @@ def build_disaster_table(
     draw_cache: dict[tuple, list[dict]] = {}
     keep, opponents, rounds = [], [], []
     for row in disasters.itertuples():
-        event = events.get((int(row.season), row.tour, row.tournament))
+        event = events.get(
+            _event_key(row.season, row.tour, row.tournament, row.week_start_date)
+        )
         if event is not None and event[1] == FINALS_TYPE:
             keep.append(False)
             opponents.append("")
@@ -823,91 +780,118 @@ def build_disaster_table(
     return disasters.loc[keep].reset_index(drop=True)
 
 
+def _level_label(event: tuple[str, str] | None, city: str, tour: str) -> str:
+    """Event level without the tour prefix: ``大满贯`` / ``1000`` / ``500`` …"""
+    label = event[1] if event is not None else ""
+    return re.sub(r"^(ATP|WTA)", "", label.strip() or champion_type_label(city, tour))
+
+
 def build_win_counts(
     calendar_dir: str = "../data", seasons: tuple[int, ...] = tuple(SEASONS)
 ) -> pd.DataFrame:
-    """Matches won per (season, tour, player) in the draw cache, finals excluded."""
+    """Matches won per (season, tour, level, player) in the draw cache, finals excluded."""
     rows = []
-    for (season, tour, _city), (event_id, kind) in _load_event_index(
+    for (season, tour, city, _), event in _load_event_index(
         calendar_dir, seasons
     ).items():
-        if kind == FINALS_TYPE:
+        if event[1] == FINALS_TYPE:
             continue
-        for match in load_draw_matches(tour, event_id, season):
-            rows.append((season, tour, match["winner"]))
-    wins = pd.DataFrame(rows, columns=["season", "tour", "player"])
-    return wins.groupby(["season", "tour", "player"]).size().rename("wins").reset_index()
-
-
-def compute_nemesis_stats(disasters: pd.DataFrame, wins: pd.DataFrame) -> pd.DataFrame:
-    """
-    克星榜: the match winner is credited with the pickers his opponent lost.
-
-    ``场均送走`` = 送走人数 / 获胜场次 (plain kill rate does not work here: every
-    pick on the beaten opponent is sent home). ``害人场次`` = matches he won in
-    which at least one user had picked his opponent.
-    """
-    known = disasters.loc[disasters["opponent"] != ""]
-    agg = (
-        known.groupby("opponent")
-        .agg(
-            送走人数=("kills", "sum"),
-            最高单次送走人数=("kills", "max"),
-            害人场次=("kills", "size"),
-        )
+        level = _level_label(event, city, tour)
+        for match in load_draw_matches(tour, event[0], season):
+            rows.append((season, tour, level, match["winner"]))
+    wins = pd.DataFrame(rows, columns=["season", "tour", "level", "player"])
+    return (
+        wins.groupby(["season", "tour", "level", "player"])
+        .size()
+        .rename("wins")
         .reset_index()
-        .rename(columns={"opponent": "球员"})
     )
-    win_total = wins.groupby("player")["wins"].sum()
-    won = agg["球员"].map(win_total).fillna(0)
-    agg["_rate"] = agg["送走人数"] / won.where(won > 0)
-    agg = agg.sort_values(
-        by=["送走人数", "_rate", "最高单次送走人数"], ascending=False
-    ).reset_index(drop=True)
-    agg["排名"] = agg.index + 1
-    agg["场均送走"] = agg["_rate"].map(lambda x: "-" if pd.isna(x) else f"{x:.2f}")
-    tops = top_disasters(known, by="opponent", other="player", verb="胜")
-    agg["_惨案"] = agg["球员"].map(tops)
-    return agg.loc[
-        :, ["排名", "球员", "送走人数", "场均送走", "最高单次送走人数", "害人场次", "_惨案"]
-    ]
 
 
-def prepare_nemesis_stats(
-    csv_path: str = "../data/h2h_records.csv", current_season: int = 2026
-):
-    disasters = build_disaster_table(csv_path)
-    wins = build_win_counts()
+def prepare_killer_boards(
+    csv_path: str = "../data/h2h_records.csv",
+    current_season: int = 2026,
+    calendar_dir: str = "../data",
+) -> dict[str, dict]:
+    """
+    Per tour (``ATP`` / ``WTA``), the rows behind 杀手榜 and 克星榜.
 
-    def stats(tour: str, season: int | None = None):
-        d_mask = disasters["tour"] == tour
-        w_mask = wins["tour"] == tour
-        if season is not None:
-            d_mask &= disasters["season"] == season
-            w_mask &= wins["season"] == season
-        return compute_nemesis_stats(disasters.loc[d_mask, :], wins.loc[w_mask, :])
+    The pages rank players in the browser, because the level filter re-ranks
+    them, so this returns records instead of finished boards:
 
-    return stats("MS", current_season), stats("MS"), stats("WS", current_season), stats("WS")
+    ``events``  (season, city, level, event_id), referenced by index
+    ``players`` names, referenced by index
+    ``records`` [loser, event, round, winner or -1, pickers sent home], costliest first
+    ``picks``   [player, 1 if current season, level, times picked]
+    ``wins``    the same for matches won; only winners who sent a picker home
 
+    杀手 = the picked player who lost, 杀人率 = sent home / picks.
+    克星 = the winner of that match, 场均送走 = sent home / matches won.
+    """
+    picks_all = exclude_finals(pd.read_csv(csv_path), calendar_dir)
+    picks_all = picks_all.loc[picks_all["tournament"].notna()]
+    disasters_all = build_disaster_table(csv_path, calendar_dir).sort_values(
+        ["kills", "season", "day"], ascending=[False, False, True], kind="stable"
+    )
+    wins_all = build_win_counts(calendar_dir)
+    index = _load_event_index(calendar_dir, tuple(SEASONS))
 
-def prepare_killer_stats(csv_path: str = "../data/h2h_records.csv", current_season: int = 2026):
-    h2h_all = exclude_finals(pd.read_csv(csv_path))
-    disasters = build_disaster_table(csv_path)
+    boards: dict[str, dict] = {}
+    for code, tour in (("MS", "ATP"), ("WS", "WTA")):
+        events: dict[tuple, int] = {}
+        players: dict[str, int] = {}
 
-    def stats(tour: str, season: int | None = None):
-        mask = h2h_all["tour"] == tour
-        d_mask = disasters["tour"] == tour
-        if season is not None:
-            mask &= h2h_all["season"] == season
-            d_mask &= disasters["season"] == season
-        return compute_killer_stats(h2h_all.loc[mask, :], disasters.loc[d_mask, :])
+        def player_id(name: str) -> int:
+            return players.setdefault(name, len(players)) if name else -1
 
-    atp_season = stats("MS", current_season)
-    atp_all = stats("MS")
-    wta_season = stats("WS", current_season)
-    wta_all = stats("WS")
+        def level_of(season: int, city: str, week: str) -> str:
+            event = index.get(_event_key(season, code, city, week))
+            return _level_label(event, city, code)
 
-    return atp_season, atp_all, wta_season, wta_all
+        def totals(df: pd.DataFrame, value: str) -> list[list]:
+            grouped = df.assign(current=(df["season"] == current_season).astype(int))
+            grouped = grouped.groupby(["player", "current", "level"])[value].sum()
+            return [
+                [player_id(name), int(current), level, int(n)]
+                for (name, current, level), n in grouped.items()
+            ]
+
+        records = []
+        nemeses = set()
+        for row in disasters_all.loc[disasters_all["tour"] == code].itertuples():
+            season, city = int(row.season), row.tournament
+            event = index.get(_event_key(season, code, city, row.week_start_date))
+            level = _level_label(event, city, code)
+            key = (season, city, level, event[0] if event else "")
+            records.append(
+                [
+                    player_id(row.player),
+                    events.setdefault(key, len(events)),
+                    row.round,
+                    player_id(row.opponent),
+                    int(row.kills),
+                ]
+            )
+            nemeses.add(row.opponent)
+
+        picks = picks_all.loc[picks_all["tour"] == code]
+        by_event = ["season", "tournament", "week_start_date"]
+        picks = picks.groupby(["player", *by_event]).size().rename("n").reset_index()
+        picks["level"] = [
+            level_of(*event) for event in picks[by_event].itertuples(index=False)
+        ]
+        wins = wins_all.loc[
+            (wins_all["tour"] == code) & wins_all["player"].isin(nemeses)
+        ]
+        boards[tour] = {
+            "season": current_season,
+            "records": records,
+            "picks": totals(picks, "n"),
+            "wins": totals(wins, "wins"),
+            "events": list(events),
+            "players": list(players),
+        }
+    return boards
 
 
 if __name__ == "__main__":

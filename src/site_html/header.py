@@ -20,7 +20,8 @@ _SECTIONS: dict[str, tuple[str, dict[str, str]]] = {
                           "ALL": "combined_ranking.html"}),
     "hof": ("冠军榜", {"ATP": "atp_champion.html", "WTA": "wta_champion.html",
                        "ALL": "combined_champion.html"}),
-    "killer": ("杀手榜", {"ATP": "atpkiller.html", "WTA": "wtakiller.html"}),
+    "killer": ("杀手榜", {"ATP": "atpkiller.html", "WTA": "wtakiller.html",
+                          "ALL": "combined_killer.html"}),
     "cal": ("赛历", {"ATP": "survivor_calendar_atp.html", "WTA": "survivor_calendar_wta.html",
                      "ALL": "combined_calendar.html"}),
     "career": ("生涯统计", {"ATP": "atp_show.html", "WTA": "wta_show.html",
@@ -29,6 +30,12 @@ _SECTIONS: dict[str, tuple[str, dict[str, str]]] = {
     "h2h": ("H2H", {"ATP": "h2h_atp.html", "WTA": "h2h_wta.html"}),
 }
 _TOUR_LABEL = {"ATP": "ATP", "WTA": "WTA", "ALL": "联合"}
+_KILLER_PREFIX = {"ATP": "atp", "WTA": "wta", "ALL": "combined_"}
+
+
+def killer_page_name(year: str, tour: str, board: str) -> str:
+    """``2026atpkiller.html``, ``combined_nemesis.html`` …; no ``year`` = all time."""
+    return f"{year}{_KILLER_PREFIX[tour]}{board}.html"
 
 
 def _resolve(page: str) -> tuple[str, str, dict[str, str], str]:
@@ -39,10 +46,10 @@ def _resolve(page: str) -> tuple[str, str, dict[str, str], str]:
     if prefix:  # events/{year}/{MS|WS}_{id}.html
         tour = "WTA" if name.startswith("WS") else "ATP"
         return "cal", tour, dict(_SECTIONS["cal"][1]), prefix
-    if m := re.fullmatch(r"(\d{4})?(atp|wta)(killer|nemesis)\.html", name):
-        year = m.group(1) or ""
-        links = {t: f"{year}{t.lower()}{m.group(3)}.html" for t in ("ATP", "WTA")}
-        return "killer", m.group(2).upper(), links, prefix
+    if m := re.fullmatch(r"(\d{4})?(atp|wta|combined_)(killer|nemesis)\.html", name):
+        links = {t: killer_page_name(m.group(1) or "", t, m.group(3)) for t in _KILLER_PREFIX}
+        tour = next(t for t, fname in links.items() if fname == name)
+        return "killer", tour, links, prefix
     if name == "survivor_calendar.html":  # legacy hub: no tour selected
         return "cal", "", dict(_SECTIONS["cal"][1]), prefix
     for key, (_, links) in _SECTIONS.items():
