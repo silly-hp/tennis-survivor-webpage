@@ -9,7 +9,7 @@ import os
 from h2h import (
     backfill_recent_h2h_partitions,
     build_season_h2h,
-    prepare_h2h_for_render,
+    prepare_h2h_lookup,
     prepare_killer_boards,
     update_h2h_csv_for_new_day,
 )
@@ -40,7 +40,7 @@ from survivor_html import (
     render_index,
     render_killer_pages,
     render_ranking_page,
-    render_h2h_page,
+    render_h2h_pages,
     render_watch_page,
 )
 from champion_stats import render_champion_pages
@@ -917,26 +917,11 @@ def update_rank_pages(
 
 
 def update_h2h_pages(atp_rank, wta_rank):
-    atp_h2h = prepare_h2h_for_render(atp_rank, tour="MS")
-    wta_h2h = prepare_h2h_for_render(wta_rank, tour="WS")
-
-    render_h2h_page(
-        atp_h2h,
-        datetime.now().strftime(datetime_format),
-        "ATP",
-        "ATP · All Time",
-        output_path="../h2h_atp.html",
+    render_h2h_pages(
+        prepare_h2h_lookup({"ATP": atp_rank, "WTA": wta_rank}),
+        updated=datetime.now().strftime(datetime_format),
     )
-    logger.info("ATP H2H updated.")
-
-    render_h2h_page(
-        wta_h2h,
-        datetime.now().strftime(datetime_format),
-        "WTA",
-        "wta · All Time",
-        output_path="../h2h_wta.html",
-    )
-    logger.info("WTA H2H updated.")
+    logger.info("ATP, WTA and combined H2H updated.")
 
 
 def update_h2h_and_killers(

@@ -27,7 +27,8 @@ _SECTIONS: dict[str, tuple[str, dict[str, str]]] = {
     "career": ("生涯统计", {"ATP": "atp_show.html", "WTA": "wta_show.html",
                            "ALL": "combined_show.html"}),
     "strategy": ("策略", {"ATP": "strategy_atp.html", "WTA": "strategy_wta.html"}),
-    "h2h": ("H2H", {"ATP": "h2h_atp.html", "WTA": "h2h_wta.html"}),
+    "h2h": ("H2H", {"ATP": "h2h_atp.html", "WTA": "h2h_wta.html",
+                    "ALL": "combined_h2h.html"}),
 }
 _TOUR_LABEL = {"ATP": "ATP", "WTA": "WTA", "ALL": "联合"}
 _KILLER_PREFIX = {"ATP": "atp", "WTA": "wta", "ALL": "combined_"}

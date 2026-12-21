@@ -12,7 +12,6 @@ from logger import get_logger
 from parser import fetch_survivor_calendar_event_df, fetch_table
 from pathlib import Path
 from site_html.types_meta import champion_type_label
-from survivor_html import render_h2h_page
 
 try:
     from tqdm.auto import tqdm
@@ -892,6 +891,82 @@ def prepare_killer_boards(
             "players": list(players),
         }
     return boards
+
+
+def prepare_h2h_lookup(
+    rank_dfs: dict[str, pd.DataFrame | None],
+    csv_path: str = "../data/h2h_records.csv",
+    calendar_dir: str = "../data",
+    rounds_dir: str = "../data/event_day_rounds",
+) -> dict[str, dict]:
+    """
+    Per tour (``ATP`` / ``WTA``), every pick behind the 对战记录 pages.
+
+    ``events``  (season, week, city, level, event_id, {day: round}), newest first
+    ``players`` names, referenced by index
+    ``users``   (username, current rank or None), best rank first, unranked last
+    ``picks``   per user, runs of consecutive days at one event:
+                (event, first day, [player, …], 1 if the last pick lost)
+
+    A user is out after a loss, so a whole event is one run. Rows without a
+    tournament name repeat a named row and are dropped.
+    """
+    index = _load_event_index(calendar_dir, tuple(SEASONS))
+    tours: dict[str, dict] = {}
+    for code, tour in (("MS", "ATP"), ("WS", "WTA")):
+        df = prepare_h2h_for_render(rank_dfs.get(tour), tour=code, csv_path=csv_path)
+        df = df.dropna(subset=["tournament", "username", "player"])
+        by_event = ["season", "week_start_date", "tournament"]
+
+        keys = df[by_event].drop_duplicates()
+        keys = keys.sort_values(["week_start_date", "tournament"], ascending=[False, True])
+        events = []
+        for season, week, city in keys.itertuples(index=False):
+            event = index.get(_event_key(season, code, city, week))
+            event_id = event[0] if event else ""
+            labels = _load_pick_rounds(code, event_id, season, rounds_dir) if event_id else {}
+            rounds = {d: ROUND_NAMES.get(v.split("/", 1)[0].upper(), "") for d, v in labels.items()}
+            level = _level_label(event, city, code)
+            events.append((int(season), str(week)[:10], city, level, event_id, rounds))
+        event_ids = {key: i for i, key in enumerate(keys.itertuples(index=False, name=None))}
+
+        users = df.assign(rank=pd.to_numeric(df["rank"], errors="coerce"))
+        users = users.groupby("username")["rank"].min().reset_index()
+        users = users.sort_values(["rank", "username"], na_position="last")
+        user_ids = {name: i for i, name in enumerate(users["username"])}
+        player_ids = {name: i for i, name in enumerate(sorted(df["player"].unique()))}
+
+        rows = pd.DataFrame(
+            {
+                "u": df["username"].map(user_ids),
+                "account": df["user_id"],
+                "e": [event_ids[key] for key in df[by_event].itertuples(index=False, name=None)],
+                "day": df["day"].astype(int),
+                "p": df["player"].map(player_ids),
+                "lost": df["result"].astype(str).str.upper().eq("L").astype(int),
+            }
+        ).sort_values(["u", "e", "account", "day"], kind="stable")
+        picks: list[list[list]] = [[] for _ in user_ids]
+        last = None
+        for u, account, e, day, p, lost in rows.itertuples(index=False, name=None):
+            # (user, account, event, day) right after the previous pick, which was won
+            if last != (u, account, e, day, 0):
+                picks[u].append([e, day, [], 0])
+            run = picks[u][-1]
+            run[2].append(p)
+            run[3] = lost
+            last = (u, account, e, day + 1, lost)
+
+        tours[tour] = {
+            "events": events,
+            "players": list(player_ids),
+            "users": [
+                (name, None if pd.isna(rank) else int(rank))
+                for name, rank in users.itertuples(index=False, name=None)
+            ],
+            "picks": picks,
+        }
+    return tours
 
 
 if __name__ == "__main__":
