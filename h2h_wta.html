@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>对战记录查询</title>
+<title>对战记录</title>
 
 <style>
 :root {
@@ -60,7 +60,8 @@ body.dark {
 }
 </style>
 <link rel="stylesheet" href="assets/site.6edc0fbe.css">
-<link rel="stylesheet" href="assets/h2h.505de82e.css">
+<link rel="stylesheet" href="assets/rank.3ceb4e9e.css">
+<link rel="stylesheet" href="assets/h2h.0d098dec.css">
 </head>
 <body>
 <div class="page">
@@ -113,206 +114,78 @@ body.dark {
   </a>
   <nav class="hd-tabs" aria-label="栏目"><a class="hd-tab" href="wta_ranking.html">即时排名</a><a class="hd-tab" href="wta_race_ranking.html">冠军排名</a><a class="hd-tab" href="wta_champion.html">冠军榜</a><a class="hd-tab" href="wtakiller.html">杀手榜</a><a class="hd-tab" href="survivor_calendar_wta.html">赛历</a><a class="hd-tab" href="wta_show.html">生涯统计</a><a class="hd-tab" href="strategy_wta.html">策略</a><a class="hd-tab" href="h2h_wta.html" aria-current="page">H2H</a></nav>
   <div class="hd-right">
-    <div class="hd-seg" role="group" aria-label="巡回赛"><a class="hd-seg-btn" href="h2h_atp.html">ATP</a><a class="hd-seg-btn" href="h2h_wta.html" aria-current="page">WTA</a><span class="hd-seg-btn" aria-disabled="true" tabindex="0" data-tip="H2H暂无联合页">联合</span></div>
-    <span class="hd-live"><span class="hd-dot"></span><span class="hd-time">2026年12月15日 19:58:28</span><span class="hd-suffix"> 更新</span></span>
+    <div class="hd-seg" role="group" aria-label="巡回赛"><a class="hd-seg-btn" href="h2h_atp.html">ATP</a><a class="hd-seg-btn" href="h2h_wta.html" aria-current="page">WTA</a><a class="hd-seg-btn" href="combined_h2h.html">联合</a></div>
+    <span class="hd-live"><span class="hd-dot"></span><span class="hd-time">2026年12月22日 06:30:01</span><span class="hd-suffix"> 更新</span></span>
     <button type="button" class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="切换明暗"><svg class="ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="theme-label">暗色</span></button>
   </div>
 </header>
 <button type="button" class="to-top" id="toTop" aria-label="回到顶部" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
-<div class="page-eye">wta · All Time</div>
-<div class="page-title">
-  对战记录查询
-  <span class="ttag ttag-wta">WTA</span>
-    <span class="ttag ttag-h2h">H2H</span>
+<div class="page-header">
+  <div class="page-eye">Head to Head · WTA · All Time</div>
+  <div class="page-title">
+    对战记录
+    <span class="ttag ttag-all"></span>
+    <button type="button" class="rk-help-btn" id="rkHelpBtn" aria-haspopup="dialog" aria-label="使用说明" title="使用说明"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></button><span class="h2-tip">点击【<span class="h2-tip-ic" role="img" aria-label="使用说明图标"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></span>】查看页面介绍</span>
+  </div>
+  
 </div>
 
-<div class="mode-tabs">
-  <button class="mode-tab active" id="tabBtnQuery" onclick="switchMode('query')">对战查询</button>
-  <button class="mode-tab" id="tabBtnSummary" onclick="switchMode('summary')">用户汇总</button>
-  <button class="mode-tab" id="tabBtnPlayer" onclick="switchMode('player')">球员汇总</button>
-</div>
-
-<div id="tabQuery" class="tab-panel active">
-
-<div class="selector-panel">
-  <div class="selector-grid">
-    <div class="sel-group">
-      <div class="sel-label">选择用户</div>
-      <div class="multisel-box">
-        <input class="multisel-search" id="uSearch" placeholder="搜索用户名…">
-        <div class="multisel-list" id="uList"></div>
+<div class="rk h2" id="h2" data-tour="WTA">
+  <link rel="preload" as="script" href="data/gen/h2h_wta.c9114b78.js">
+  <script type="application/json" id="h2Cfg">{"tours":["WTA"],"data":{"WTA":"data/gen/h2h_wta.c9114b78.js"},"levels":["大满贯","年终总决赛","奥运会","1000","500","250"],"seasons":[2026,2025,2024]}</script>
+  <section class="rk-card h2-sel" aria-label="选择用户和球员">
+    <div class="h2-fields">
+      <div class="h2-f" data-k="u">
+        <div class="h2-f-hd"><label for="h2In-u"><span class="rk-eye">User</span><b>用户</b></label><button type="button" class="h2-link" data-act="me" id="h2Me">选我自己</button></div>
+        <div class="h2-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="h2-sels" id="h2Sel-u"></span>
+          <input id="h2In-u" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="h2Lb" autocomplete="off" spellcheck="false" placeholder="搜索用户名">
+          <button type="button" class="h2-open" data-act="open" aria-haspopup="dialog">选择用户</button>
+          <button type="button" class="h2-tog" data-act="open" tabindex="-1" aria-label="展开用户列表"><svg class="h2-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      </div>
+      <span class="h2-vs" aria-hidden="true">VS</span>
+      <div class="h2-f" data-k="p">
+        <div class="h2-f-hd"><label for="h2In-p"><span class="rk-eye">Player</span><b>球员</b></label></div>
+        <div class="h2-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="h2-sels" id="h2Sel-p"></span>
+          <input id="h2In-p" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="h2Lb" autocomplete="off" spellcheck="false" placeholder="搜索球员">
+          <button type="button" class="h2-open" data-act="open" aria-haspopup="dialog">选择球员</button>
+          <button type="button" class="h2-tog" data-act="open" tabindex="-1" aria-label="展开球员列表"><svg class="h2-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
       </div>
     </div>
-    <div class="sel-group">
-      <div class="sel-label">选择球员</div>
-      <div class="multisel-box">
-        <input class="multisel-search" id="pSearch" placeholder="搜索球员名…">
-        <div class="multisel-list" id="pList"></div>
-      </div>
+    <div class="h2-bar">
+      <span class="h2-lbl" id="h2SeL">赛季</span><div class="h2-chips" id="h2Seasons" role="group" aria-labelledby="h2SeL"></div>
+      <span class="h2-acts"><button type="button" class="rk-btn-text" data-act="clear" id="h2Clear" hidden>清空选择</button>
+      <button type="button" class="rk-btn rk-btn-sm" data-act="copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span id="h2Copy" aria-live="polite">复制链接</span></button></span>
     </div>
-    <div class="sel-group">
-      <div class="sel-label">选择赛季</div>
-      <div class="multisel-box">
-        <input class="multisel-search" id="sSearch" placeholder="搜索赛季…">
-        <div class="multisel-list" id="sList"></div>
-      </div>
+  </section>
+  <div id="h2Hint" aria-live="polite"></div>
+  <section class="h2-sum" id="h2Sum" aria-label="对战小结" hidden></section>
+  <section class="h2-list" id="h2List" aria-label="记录列表" hidden>
+    <div class="h2-list-hd" id="h2Tools"></div>
+    <div class="h2-panel" id="h2Panel" role="region" aria-label="筛选" hidden></div>
+    <div id="h2Body"></div>
+    <div class="h2-foot"><span id="h2Foot" aria-live="polite"></span><button type="button" class="h2-link" data-act="more" id="h2More" hidden></button></div>
+  </section>
+  <div class="rk-pop rk-picker" id="rkPicker" role="dialog" aria-label="加入哪个列表" hidden></div>
+  <div class="rk-modal" id="rkHelp" hidden>
+  <div class="rk-dlg rk-dlg-help" role="dialog" aria-modal="true" aria-labelledby="rkHelpT" tabindex="-1">
+    <div class="rk-dlg-hd">
+      <div class="rk-dlg-ttl"><span class="rk-eye rk-eye-me">HOW IT WORKS · <span id="rkHelpNo">1</span> / 5</span><h2 id="rkHelpT">对战记录 · 使用说明</h2></div>
+      <button type="button" class="rk-x" data-close="1" aria-label="关闭使用说明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-  </div>
-  <div class="sel-footer">
-    <div class="sel-tags" id="selTags"></div>
-    <div class="sel-actions">
-      <button class="clear-btn" onclick="clearAll()">清空</button>
-      <button class="run-btn" id="runBtn" onclick="runQuery()" disabled>加载中…</button>
+    <div class="hp-bars" aria-hidden="true"><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span></div>
+    <div class="hp-body" aria-live="polite"><section class="hp-step" data-i="0" aria-label="选一位用户，或一名球员" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-h2-vs"><span class="hp-h2-f"><b>用户<em class="hp-blue">选我自己<i class="hp-ping"></i></em></b><span><u>用户C</u></span></span><em>VS</em><span class="hp-h2-f on"><b>球员</b><span>球员甲</span><span class="hp-h2-opt"><b>球员甲</b><em class="hp-h2-wl"><i>14</i>-<i>2</i></em></span></span></div></div><h3>选一位用户，或一名球员</h3><p>左右两个框都能直接打字搜索。点“选我自己”一步选中自己；关注的用户和最近查过的名字排在最前面。已经选好一边时，另一边的列表会直接显示战绩。</p></section><section class="hp-step" data-i="1" aria-label="三种看法，看你选了哪边" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-h2-cards"><span class="hp-h2-card"><em>只选用户</em><b>看每名球员</b><span><i>球员甲</i><em class="hp-h2-wl"><i>14</i>-<i>2</i></em></span><span><i>球员乙</i><em class="hp-h2-wl"><i>12</i>-<i>1</i></em></span><span><i>球员丙</i><em class="hp-h2-wl"><i>11</i>-<i>3</i></em></span></span><span class="hp-h2-card"><em>只选球员</em><b>看每位用户</b><span><i>用户C</i><em class="hp-h2-wl"><i>14</i>-<i>2</i></em></span><span><i>用户B</i><em class="hp-h2-wl"><i>13</i>-<i>1</i></em></span><span><i>用户G</i><em class="hp-h2-wl"><i>7</i>-<i>1</i></em></span></span><span class="hp-h2-card"><em>两边都选</em><b>看每次选择</b><span><i>2026 温网</i><em class="h2-res w">胜</em></span><span><i>2026 罗马</i><em class="h2-res w">胜</em></span><span><i>2024 北京</i><em class="h2-res l">负</em></span></span></div></div><h3>三种看法，看你选了哪边</h3><p>只选用户，看这位用户选过的每名球员；只选球员，看哪些用户选过这名球员；两边都选，看这一对的每一次选择。点表格里的“查看完整对战”也能直接进入。</p></section><section class="hp-step" data-i="2" aria-label="看懂小结" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-h2-sum"><span class="hp-h2-top"><b>用户C</b><em class="hp-h2-wl"><i>14</i>-<i>2</i></em><b>球员甲</b></span><span class="h2-split"><i style="width:87.5%"></i></span><span class="hp-h2-tiles"><span>存活率<b>87.5%</b></span><span>首次选择<b>2024 多哈</b></span><span>最近一次<b>2026 温网</b></span><span>最长连胜<b>10 连胜</b></span></span><span class="hp-h2-tape">由旧到新<i class="w"></i><i class="w"></i><i class="l"></i><i class="w"></i><i class="w"></i><i class="l"></i><i class="w"></i><i class="w"></i><i class="w"></i><i class="w"></i><i class="w"></i><i class="w"></i></span></div></div><h3>看懂小结</h3><p>“胜”是所选球员当天赢球、用户晋级；“负”是球员输球、用户出局。下面依次是存活率、首次和最近一次选择、最长连胜，以及由旧到新的每次结果：绿色是胜，红色是负。</p></section><section class="hp-step" data-i="3" aria-label="换赛季、换显示方式、展开记录" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-row"><span class="hp-chip">全部赛季</span><span class="hp-chip on">2026<i class="hp-ping"></i></span><span class="hp-seg"><i class="on">按球员</i><i>按战绩</i><i>逐条记录</i></span></div><div class="hp-h2-tbl"><span class="th"><b>球员 ↕</b><b>战绩 ↓</b><b>存活率 ↕</b><b></b></span><span><b>球员甲</b><em class="hp-h2-wl"><i>6</i>-<i>0</i></em><em>100.0%</em><b class="hp-blue">收起<svg class="h2-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></b></span><span class="hp-h2-drw"><b>2026 温网</b><i class="h2-lv" data-sf="g">大满贯</i><i>Day 4 · R2</i><em class="h2-res w">胜</em></span><span class="hp-h2-drw"><b>2026 罗马</b><i class="h2-lv" data-sf="c">WTA1000</i><i>Day 4 · R2</i><em class="h2-res w">胜</em></span></div></div><h3>换赛季、换显示方式、展开记录</h3><p>赛季可以多选，上方数字会一起更新。“按战绩”把相同胜负的名字放在一起，“逐条记录”列出每次选择，可以按赛事级别和场地筛选。点表头排序，点“展开”看这一行的记录，点赛事名看当站战报。</p></section><section class="hp-step" data-i="4" aria-label="关注、合并账号与分享" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-h2-cards"><span class="hp-h2-card"><em>关注</em><b>点 ☆ 图标</b><span><i class="hp-gold">★</i><b>用户B</b><em class="hp-tag">★好友</em></span><span><i>设为“我”</i></span><span><i>加入列表</i></span></span><span class="hp-h2-card"><em>合并账号</em><b>打开“多选”</b><span class="hp-ck on">用户C</span><span class="hp-ck on">用户H</span><span class="hp-h2-in">合并 2 个账号</span></span><span class="hp-h2-card"><em>分享</em><b>发给别人</b><span class="hp-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>&nbsp;复制链接<i class="hp-ping"></i></span><span class="hp-h2-in hp-h2-ok">已复制链接</span></span></div></div><h3>关注、合并账号与分享</h3><p>点 ☆ 把用户加入关注列表或设为“我”。有多个账号时打开“多选”，战绩会合并计算。“复制链接”把当前的用户、球员和赛季一起分享给别人。</p></section></div>
+    <div class="rk-dlg-ft">
+      <button type="button" class="rk-btn-text" id="rkHelpMute">不再自动显示</button>
+      <span class="rk-dlg-nav"><button type="button" class="rk-btn" id="rkHelpPrev">上一步</button><button type="button" class="rk-btn rk-btn-pri" id="rkHelpNext">下一步</button></span>
     </div>
-  </div>
-  <div class="h2h-load-tip" id="h2hLoadTip">数据加载中…</div>
-  <button type="button" class="h2h-retry" id="h2hRetry" hidden>重试</button>
-</div>
-
-<div id="results" style="display:none;">
-  <div class="section-div">
-    <span class="div-label">胜负统计</span><div class="div-rule"></div>
-  </div>
-  <div class="scoreboard">
-    <div class="score-side left">
-      <div class="score-label">总胜场</div>
-      <div class="score-names" id="scoreUsers"></div>
-      <div class="score-num win" id="scoreW">—</div>
-      <div class="score-sub">场胜利</div>
-    </div>
-    <div class="score-vs-col"><span class="vs-text">VS</span></div>
-    <div class="score-side right">
-      <div class="score-label">总败场</div>
-      <div class="score-names" id="scorePlayers"></div>
-      <div class="score-num lose" id="scoreL">—</div>
-      <div class="score-sub">场失利</div>
-    </div>
-  </div>
-  <div class="stat-strip">
-    <div class="stat-cell">
-      <div class="stat-val" id="statTotal">—</div>
-      <div class="stat-lbl">总计场次</div>
-    </div>
-    <div class="stat-cell">
-      <div class="stat-val win" id="statWR">—</div>
-      <div class="stat-lbl">胜率</div>
-    </div>
-    <div class="stat-cell">
-      <div class="stat-val" id="statSeasons">—</div>
-      <div class="stat-lbl">涉及赛季</div>
-    </div>
-    <div class="stat-cell">
-      <div class="stat-val" id="statTours">—</div>
-      <div class="stat-lbl">涉及赛事</div>
-    </div>
-  </div>
-  <div class="section-div">
-    <span class="div-label">详细记录</span><div class="div-rule"></div>
-  </div>
-  <div class="table-header">
-    <div class="row-count">显示 <b id="visCount">0</b> 条记录</div>
-  </div>
-  <div class="table-wrapper">
-    <table class="h2h-table">
-      <thead>
-        <tr>
-          <th>用户名</th><th>球员</th><th>赛事</th>
-          <th>Day</th><th>赛季</th><th>结果</th>
-        </tr>
-      </thead>
-      <tbody id="recBody"></tbody>
-    </table>
   </div>
 </div>
-
-<div id="emptyState">
-  <div class="empty-state">
-    <div class="empty-icon">⚔</div>
-    <div class="empty-title">选择用户和球员开始查询</div>
-    <div class="empty-desc">
-      支持多选，点击「查询」查看完整对战记录
-    </div>
-  </div>
 </div>
 
 </div>
 
-<div id="tabSummary" class="tab-panel">
-
-<div class="summary-picker">
-  <div class="summary-picker-cols">
-    <div class="summary-picker-col">
-      <div class="sel-label">选择用户</div>
-      <div class="multisel-box">
-        <input class="multisel-search" id="sumUSearch" placeholder="搜索用户名…">
-        <div class="multisel-list" id="sumUList"></div>
-      </div>
-    </div>
-    <div class="summary-picker-col">
-      <div class="sel-label">选择赛季</div>
-      <div class="multisel-box">
-        <div class="multisel-list" id="sumSList" style="max-height:160px;"></div>
-      </div>
-    </div>
-  </div>
-  <div class="sum-footer">
-    <div class="sel-tags" id="sumSelTags"></div>
-    <button type="button" class="clear-btn" id="sumClearBtn" disabled>清空</button>
-  </div>
-</div>
-
-<div id="sumResults"></div>
-
-<div id="sumEmptyState">
-  <div class="empty-state">
-    <div class="empty-icon">🎯</div>
-    <div class="empty-title">选择一位或多位用户查看汇总战绩</div>
-    <div class="empty-desc">
-      展示对阵每一位球员的累计胜负记录，多选时合并统计（适用于同一人的多个账号）
-    </div>
-  </div>
-</div>
-
-</div>
-
-<div id="tabPlayer" class="tab-panel">
-
-<div class="summary-picker">
-  <div class="summary-picker-cols">
-    <div class="summary-picker-col">
-      <div class="sel-label">选择球员</div>
-      <div class="multisel-box">
-        <input class="multisel-search" id="plPSearch" placeholder="搜索球员名…">
-        <div class="multisel-list" id="plPList"></div>
-      </div>
-    </div>
-    <div class="summary-picker-col">
-      <div class="sel-label">选择赛季</div>
-      <div class="multisel-box">
-        <div class="multisel-list" id="plSList" style="max-height:160px;"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="plResults"></div>
-
-<div id="plEmptyState">
-  <div class="empty-state">
-    <div class="empty-icon">🎾</div>
-    <div class="empty-title">选择一位球员查看汇总战绩</div>
-    <div class="empty-desc">
-      展示该球员在每位用户手中的累计胜负，同一战绩的用户按当前排名从高到低排列
-    </div>
-  </div>
-</div>
-
-</div>
-
-</div>
 <script>
-window.CFG=Object.assign(window.CFG||{},{"dataUrl": "data/gen/h2h_wta.e4119273.js"});
 function _themeLabel(dark){
     const btn=document.getElementById('themeBtn');
     if(!btn)return;
@@ -337,8 +210,8 @@ function toggleTheme(){
     _themeLabel(dark);
 })();
 </script>
-<link rel="preload" as="script" href="data/gen/h2h_wta.e4119273.js">
-<script defer src="assets/h2h.f67fb97c.js"></script>
+<script defer src="assets/table.23cd56dc.js"></script>
+<script defer src="assets/h2h.fd9fb011.js"></script>
 <script defer src="assets/header.15112f97.js"></script>
 </body>
 </html>
