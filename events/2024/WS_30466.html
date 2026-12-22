@@ -7,56 +7,62 @@
 
 <style>
 :root {
-    /* surfaces — icy pale blue, AO arena daylight */
-    --bg:#f0f7fb; --bg2:#e0eef6; --surface:#ffffff; --surface2:#f4fafd;
- 
-    /* primary: AO cyan #0088bb */
-    --primary:#0088bb; --primary-dark:#005f85;
-    --primary-dim:rgba(0,136,187,.10); --primary-rim:rgba(0,136,187,.28);
- 
-    /* secondary: US Open gold #c49800 */
-    --secondary:#c49800;
-    --secondary-dim:rgba(196,152,0,.10); --secondary-rim:rgba(196,152,0,.26);
- 
+    /* surfaces */
+    --bg:#faf6f0; --bg2:#f0e8dc; --surface:#ffffff; --surface2:#fdf9f5;
+
+    /* primary: terracotta clay */
+    --primary:#e06040; --primary-dark:#c04830;
+    --primary-dim:rgba(224,96,64,.10); --primary-rim:rgba(224,96,64,.25);
+
+    /* secondary: cobalt blue */
+    --secondary:#2856a8;
+    --secondary-dim:rgba(40,86,168,.10); --secondary-rim:rgba(40,86,168,.25);
+
     /* typography */
-    --ink:#051420; --ink2:#0e2a3c; --muted:#4a6878; --faint:#90aabf;
- 
+    --ink:#1a1a1a; --ink2:#3a3530; --muted:#7a7268; --faint:#b0a898;
+
     /* borders */
-    --border:rgba(5,20,32,.10); --border2:rgba(5,20,32,.06);
- 
-    /* table chrome — deep navy header, bright AO cyan accent */
-    --th-bg:#002d44; --th-text:#00aaee;
-    --row-hover:rgba(0,136,187,.05); --row-even:rgba(5,20,32,.02);
-    --filter-bg:#e6f3fa; --drop-bg:#ffffff; --track-bg:#cce6f4;
- 
+    --border:rgba(26,26,26,.10); --border2:rgba(26,26,26,.06);
+
+    /* table chrome */
+    --th-bg:#1a1a1a; --th-text:#e8541a;
+    --row-hover:rgba(224,96,64,.05); --row-even:rgba(26,26,26,.02);
+    --filter-bg:#f5f0e8; --drop-bg:#ffffff; --track-bg:#ede8e0;
+
     /* podium medals */
-    --rank1:#005f85; --rank2:#5a6e80; --rank3:#a07800;
+    --rank1:#c04830; --rank2:#7a7268; --rank3:#8a6030;
+    /* h2h result colors */
+    --win:#2a7a4a; --win-bg:rgba(42,122,74,.08); --win-rim:rgba(42,122,74,.20);
+    --lose:#c04830; --lose-bg:rgba(192,72,48,.08); --lose-rim:rgba(192,72,48,.20);
 }
 body.dark {
-    /* surfaces — US Open night: deep navy stadium */
-    --bg:#030c14; --bg2:#071422; --surface:#0a1d30; --surface2:#102840;
- 
-    /* primary: bright AO cyan for night */
-    --primary:#00b8f0; --primary-dark:#40d0ff;
-    --primary-dim:rgba(0,184,240,.13); --primary-rim:rgba(0,184,240,.30);
- 
-    /* secondary: US Open gold at full brightness */
-    --secondary:#f0c000;
-    --secondary-dim:rgba(240,192,0,.12); --secondary-rim:rgba(240,192,0,.28);
- 
+    /* surfaces */
+    --bg:#161210; --bg2:#1e1916; --surface:#221e1a; --surface2:#2c2622;
+
+    /* primary */
+    --primary:#e8603c; --primary-dark:#ff7a54;
+    --primary-dim:rgba(232,96,60,.13); --primary-rim:rgba(232,96,60,.30);
+
+    /* secondary */
+    --secondary:#90bcf4;
+    --secondary-dim:rgba(144,188,244,.12); --secondary-rim:rgba(144,188,244,.28);
+
     /* typography */
-    --ink:#ddeef8; --ink2:#a8c8de; --muted:#5a84a0; --faint:#1e3850;
- 
+    --ink:#f0ece6; --ink2:#c8c0b4; --muted:#8a8278; --faint:#4a4540;
+
     /* borders */
-    --border:rgba(221,238,248,.10); --border2:rgba(221,238,248,.06);
- 
+    --border:rgba(240,236,230,.10); --border2:rgba(240,236,230,.06);
+
     /* table chrome */
-    --th-bg:#010810; --th-text:#00b8f0;
-    --row-hover:rgba(0,184,240,.07); --row-even:rgba(255,255,255,.025);
-    --filter-bg:#071422; --drop-bg:#102840; --track-bg:#102840;
- 
+    --th-bg:#0e0c0a; --th-text:#e8541a;
+    --row-hover:rgba(232,96,60,.07); --row-even:rgba(255,255,255,.025);
+    --filter-bg:#1e1916; --drop-bg:#2c2622; --track-bg:#2c2622;
+
     /* podium medals */
-    --rank1:#40d0ff; --rank2:#6a88a8; --rank3:#f0c000;
+    --rank1:#ff7a54; --rank2:#8a8278; --rank3:#c8a060;
+    /* h2h result colors */
+    --win:#4aaa6a; --win-bg:rgba(74,170,106,.10); --win-rim:rgba(74,170,106,.25);
+    --lose:#ff7a54; --lose-bg:rgba(255,122,84,.10); --lose-rim:rgba(255,122,84,.25);
 }
 </style>
 <link rel="stylesheet" href="../../assets/site.6edc0fbe.css">
@@ -370,7 +376,7 @@ body.dark .ev-more[aria-expanded="true"]{color:#06142a;}
   <nav class="hd-tabs" aria-label="栏目"><a class="hd-tab" href="../../wta_ranking.html">即时排名</a><a class="hd-tab" href="../../wta_race_ranking.html">冠军排名</a><a class="hd-tab" href="../../wta_champion.html">冠军榜</a><a class="hd-tab" href="../../wtakiller.html">杀手榜</a><a class="hd-tab" href="../../survivor_calendar_wta.html" aria-current="page">赛历</a><a class="hd-tab" href="../../wta_show.html">生涯统计</a><a class="hd-tab" href="../../strategy_wta.html">策略</a><a class="hd-tab" href="../../h2h_wta.html">H2H</a></nav>
   <div class="hd-right">
     <div class="hd-seg" role="group" aria-label="巡回赛"><a class="hd-seg-btn" href="../../survivor_calendar_atp.html">ATP</a><a class="hd-seg-btn" href="../../survivor_calendar_wta.html" aria-current="page">WTA</a><a class="hd-seg-btn" href="../../combined_calendar.html">联合</a></div>
-    <span class="hd-live"><span class="hd-dot"></span><span class="hd-time">2026年11月11日 05:15:10</span><span class="hd-suffix"> 更新</span></span>
+    <span class="hd-live"><span class="hd-dot"></span><span class="hd-time">2026年12月23日 04:45:17</span><span class="hd-suffix"> 更新</span></span>
     <button type="button" class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="切换明暗"><svg class="ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="theme-label">暗色</span></button>
   </div>
 </header>
@@ -381,12 +387,12 @@ body.dark .ev-more[aria-expanded="true"]{color:#06142a;}
   <div class="page-title">
     帕勒莫 · 2024
     <span class="ttag ttag-all"></span>
-    <span class="cl-tl ev-tl" data-t="W" data-sf="h">WTA250</span><button type="button" class="rk-help-btn" id="rkHelpBtn" aria-haspopup="dialog" aria-label="使用说明" title="使用说明"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></button><span class="ev-hint">点击【<span class="ev-hint-ic" role="img" aria-label="使用说明图标"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></span>】查看页面介绍</span>
+    <span class="cl-tl ev-tl" data-t="W" data-sf="c">WTA250</span><button type="button" class="rk-help-btn" id="rkHelpBtn" aria-haspopup="dialog" aria-label="使用说明" title="使用说明"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></button><span class="ev-hint">点击【<span class="ev-hint-ic" role="img" aria-label="使用说明图标"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></span>】查看页面介绍</span>
   </div>
   
 </div>
 
-<div class="rk ev" id="ev" data-tour="WTA" data-sf="h">
+<div class="rk ev" id="ev" data-tour="WTA" data-sf="c">
   <script type="application/json" id="evData">{"tour":"WTA","city":"帕勒莫","year":2024,"live":false,"n":187,"alive":2,"day":7,"champions":["samsonyip","弗外外茨"],"top":250,"topUsers":["samsonyip","弗外外茨"],"cards":[{"k":"day","eye":"SPOILER OF THE DAY","title":"最佳反杀","main":"帕奎","tag":"55 人","lines":[["D4","胜卡莱 · 带走 55 人"]]},{"k":"total","eye":"MASTER SPOILER","title":"反杀专家","main":"夏尔玛","tag":"合计 64 人","lines":[["D1","胜布林科娃 · 带走 28 人"],["D3","胜汤姆亚诺维奇 · 带走 36 人"]]},{"k":"upset","eye":"BIGGEST UPSET","title":"最大冷门","main":"夏尔玛 胜 汤姆亚诺维奇","tag":"选人 3 : 36","lines":[["","慧眼识珠 · 3 人"]],"users":["J***o","Tony-Tennis","不会不可能"]}],"rows":[[1,"samsonyip","存活","A",7,250,["泰赫曼","布龙泽蒂","埃-安德烈耶娃","克里斯蒂安","帕里","穆霍娃","郑钦文"]],[1,"弗外外茨","存活","A",7,250,["泰赫曼","帕奎","埃-安德烈耶娃","李吉妮","贝古","穆霍娃","郑钦文"]],[3,"09劉继","自杀(重复)","S",6,163,["贝古","布龙泽蒂","帕里","克里斯蒂安","穆霍娃","郑钦文","郑钦文"]],[3,"Rccc1888","自杀(退赛)","S",6,163,["泰赫曼","帕里","埃-安德烈耶娃","克里斯蒂安","穆霍娃","郑钦文"]],[3,"divisional","自杀(重复)","S",6,163,["穆霍娃","布龙泽蒂","埃-安德烈耶娃","克里斯蒂安","贝古","郑钦文","郑钦文"]],[3,"ilove33","自杀(退赛)","S",6,163,["穆霍娃","帕里","埃-安德烈耶娃","克里斯蒂安","贝古","郑钦文"]],[3,"lwpsgj","自杀(退赛)","S",6,163,["贝古","帕奎","帕里","克里斯蒂安","穆霍娃","郑钦文"]],[3,"唯爱张帅","自杀(退赛)","S",6,163,["贝古","布龙泽蒂","穆霍娃","克里斯蒂安","帕里","郑钦文"]],[3,"喧嚣L阳光","自杀(退赛)","S",6,163,["穆霍娃","帕奎","贝古","克里斯蒂安","帕里","郑钦文"]],[3,"日***岸","自杀(退赛)","S",6,163,["贝古","帕奎","穆霍娃","克里斯蒂安","帕里","郑钦文"]],[3,"苟***术","自杀(退赛)","S",6,163,["穆霍娃","帕奎","埃-安德烈耶娃","克里斯蒂安","帕里","郑钦文"]],[3,"西瓜太郎笑嘻嘻","球员输球","O",6,163,["贝古","布龙泽蒂","埃-安德烈耶娃","克里斯蒂安","帕里","郑钦文","穆霍娃"]],[13,"lovehuiruoqi","自杀(退赛)","S",5,98,["贝古","帕奎","穆霍娃","郑钦文","帕里"]],[13,"octbt","球员输球","O",5,98,["泰赫曼","帕奎","穆霍娃","克里斯蒂安","帕里","贝古"]],[13,"之后再喝咖啡我就是狗","球员输球","O",5,98,["泰赫曼","帕奎","穆霍娃","郑钦文","帕里","贝古"]],[16,"duhao110101","球员输球","O",4,54,["穆霍娃","郑钦文","帕里","克里斯蒂安","帕奎"]],[16,"果金灵灵","球员输球","O",4,54,["穆霍娃","帕里","贝古","郑钦文","李吉妮"]],[16,"逆***8","自杀(退赛)","S",4,54,["贝古","帕奎","埃-安德烈耶娃","克里斯蒂安"]],[19,"-Bellaisy-","球员输球","O",3,42,["贝古","布龙泽蒂","穆霍娃","卡莱"]],[19,"-Frictionless","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"1000赛的W","球员输球","O",3,42,["贝古","帕奎","穆霍娃","埃-安德烈耶娃"]],[19,"5默大叔","球员输球","O",3,42,["贝古","布龙泽蒂","埃-安德烈耶娃","卡莱"]],[19,"AllenXiangxy","球员输球","O",3,42,["贝古","克里斯蒂安","埃-安德烈耶娃","卡莱"]],[19,"BORIS-_-i","球员输球","O",3,42,["贝古","布龙泽蒂","穆霍娃","卡莱"]],[19,"CZ3203","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"Cheuk Ki Leung","球员输球","O",3,42,["泰赫曼","克里斯蒂安","穆霍娃","卡莱"]],[19,"Don Li","球员输球","O",3,42,["贝古","帕奎","穆霍娃","埃-安德烈耶娃"]],[19,"J***o","球员输球","O",3,42,["诺哈-阿库古","帕奎","夏尔玛","埃-安德烈耶娃"]],[19,"MobiusZH","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"Oreache_TAO","球员输球","O",3,42,["贝古","布龙泽蒂","埃-安德烈耶娃","卡莱"]],[19,"Pomelo琛","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"RV--RV","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"S***d","球员输球","O",3,42,["贝古","布龙泽蒂","帕里","埃-安德烈耶娃"]],[19,"Tony-Tennis","球员输球","O",3,42,["贝古","帕里","夏尔玛","布龙泽蒂"]],[19,"WillKrisKai","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"__Novak__","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"_被窝哲学家_-","球员输球","O",3,42,["泰赫曼","帕奎","贝古","卡莱"]],[19,"aeonbert","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"bai li","球员输球","O",3,42,["泰赫曼","帕奎","穆霍娃","埃-安德烈耶娃"]],[19,"hr337","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"jason大志志","球员输球","O",3,42,["贝古","布龙泽蒂","埃-安德烈耶娃","卡莱"]],[19,"moommomoommo","球员输球","O",3,42,["泰赫曼","布龙泽蒂","埃-安德烈耶娃","卡莱"]],[19,"r***i","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"wennuan78","球员输球","O",3,42,["穆霍娃","帕奎","埃-安德烈耶娃","卡莱"]],[19,"y***7","球员输球","O",3,42,["贝古","布龙泽蒂","埃-安德烈耶娃","卡莱"]],[19,"yh11yh22","球员输球","O",3,42,["贝古","帕奎","帕里","埃-安德烈耶娃"]],[19,"z***4","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"一***酒","球员输球","O",3,42,["泰赫曼","帕奎","穆霍娃","卡莱"]],[19,"一缕清风-55","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"不会不可能","球员输球","O",3,42,["贝古","克里斯蒂安","夏尔玛","卡莱"]],[19,"今天得早睡--","球员输球","O",3,42,["泰赫曼","克里斯蒂安","埃-安德烈耶娃","卡莱"]],[19,"南北南南i","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"卡尼TT","球员输球","O",3,42,["贝古","布龙泽蒂","帕里","卡莱"]],[19,"变现狂魔_","球员输球","O",3,42,["贝古","布龙泽蒂","帕里","卡莱"]],[19,"只愿_漂浮","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"和楼盘规模破破","球员输球","O",3,42,["贝古","帕里","埃-安德烈耶娃","卡莱"]],[19,"外星驻地球代表","球员输球","O",3,42,["贝古","帕奎","帕里","卡莱"]],[19,"大肚腩老哥哥","球员输球","O",3,42,["贝古","马尔蒂奇","帕里","埃-安德烈耶娃"]],[19,"天河野光","自杀(重复)","S",3,42,["贝古","郑钦文","穆霍娃","郑钦文"]],[19,"天邪幻世","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"姬州","球员输球","O",3,42,["贝古","帕奎","埃-安德烈耶娃","卡莱"]],[19,"安妍与花","球员输球","O",3,42,["穆霍娃","郑钦文","埃-安德烈耶娃","卡莱"]],[19,"年终的W","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"张潮1986","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"愿***l","球员输球","O",3,42,["泰赫曼","郑钦文","穆霍娃","卡莱"]],[19,"木的讷","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"林强行长的小挎包","球员输球","O",3,42,["穆霍娃","帕里","埃-安德烈耶娃","卡莱"]],[19,"没有滑板的张某某","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"派派派崔克","球员输球","O",3,42,["贝古","帕奎","帕里","卡莱"]],[19,"海狸先生的小翘臀","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"深***名","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"用户7856057992","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"白云静水","自杀(退赛)","S",3,42,["贝古","帕奎","埃-安德烈耶娃"]],[19,"百香柠檬水666","球员输球","O",3,42,["贝古","帕奎","穆霍娃","卡莱"]],[19,"美网冠军丘里奇","球员输球","O",3,42,["贝古","布龙泽蒂","帕里","卡莱"]],[19,"落***手","球员输球","O",3,42,["穆霍娃","郑钦文","帕里","埃-安德烈耶娃"]],[19,"落叶是秋天的情人","球员输球","O",3,42,["贝古","克里斯蒂安","埃-安德烈耶娃","卡莱"]],[19,"葱姜蒜瓣sky","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"蛊毒娃丶","球员输球","O",3,42,["贝古","马尔蒂奇","穆霍娃","卡莱"]],[19,"豪小郭","自杀(退赛)","S",3,42,["穆霍娃","埃-安德烈耶娃","帕里"]],[19,"镇远神","球员输球","O",3,42,["贝古","埃-安德烈耶娃","帕里","卡莱"]],[19,"随风poem","自杀(退赛)","S",3,42,["贝古","帕奎","帕里"]],[19,"马戏团冠军","球员输球","O",3,42,["泰赫曼","帕奎","埃-安德烈耶娃","卡莱"]],[19,"麦迪还是洋葱","球员输球","O",3,42,["贝古","马尔蒂奇","帕里","卡莱"]],[19,"黄***9","球员输球","O",3,42,["泰赫曼","帕奎","穆霍娃","卡莱"]],[19,"黄翠桃","球员输球","O",3,42,["泰赫曼","布龙泽蒂","埃-安德烈耶娃","卡莱"]],[87,"1324333堤穆","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"188******62","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"188******86","自杀(重复)","S",2,30,["穆霍娃","郑钦文","穆霍娃"]],[87,"A***9","球员输球","O",2,30,["穆霍娃","帕奎","汤姆亚诺维奇"]],[87,"A1_K","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"AdonisZhang","球员输球","O",2,30,["泰赫曼","帕奎","汤姆亚诺维奇"]],[87,"Aeonbert","球员输球","O",2,30,["穆霍娃","布龙泽蒂","汤姆亚诺维奇"]],[87,"Ariana Lin","球员输球","O",2,30,["贝古","帕奎","鲁斯"]],[87,"C***Y","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"Catsickcat_","球员输球","O",2,30,["贝古","马尔蒂奇","汤姆亚诺维奇"]],[87,"D***l","球员输球","O",2,30,["穆霍娃","帕奎","汤姆亚诺维奇"]],[87,"Elroy ZHANG","球员输球","O",2,30,["泰赫曼","克里斯蒂安","汤姆亚诺维奇"]],[87,"ForAI83373","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"IGAmandaSLAY","球员输球","O",2,30,["贝古","帕里","汤姆亚诺维奇"]],[87,"John Z","球员输球","O",2,30,["泰赫曼","布龙泽蒂","汤姆亚诺维奇"]],[87,"Kwan-tennis","球员输球","O",2,30,["泰赫曼","布龙泽蒂","汤姆亚诺维奇"]],[87,"La_Mariposa_Azul","自杀(退赛)","S",2,30,["穆霍娃","帕奎"]],[87,"M***y","球员输球","O",2,30,["贝古","帕奎","泰赫曼"]],[87,"WillKris锴","球员输球","O",2,30,["泰赫曼","布龙泽蒂","汤姆亚诺维奇"]],[87,"Xinyuan Yang","球员输球","O",2,30,["贝古","帕奎","泰赫曼"]],[87,"danieltarnal","球员输球","O",2,30,["贝古","布龙泽蒂","汤姆亚诺维奇"]],[87,"freedom_or_death","球员输球","O",2,30,["穆霍娃","帕里","汤姆亚诺维奇"]],[87,"jellyddfish","球员输球","O",2,30,["泰赫曼","埃-安德烈耶娃","汤姆亚诺维奇"]],[87,"jian cui","球员输球","O",2,30,["穆霍娃","帕奎","鲁斯"]],[87,"liu8322925","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"mj ouyang","球员输球","O",2,30,["泰赫曼","帕奎","汤姆亚诺维奇"]],[87,"xxxjusAng","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"九_墨_","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"你附加费的","自杀(重复)","S",2,30,["贝古","帕奎","贝古"]],[87,"凌希纪","自杀(重复)","S",2,30,["穆霍娃","郑钦文","穆霍娃"]],[87,"剑剑康康-101dama怎么那么饿熏","球员输球","O",2,30,["贝古","布龙泽蒂","汤姆亚诺维奇"]],[87,"墨城锅铲","自杀(退赛)","S",2,30,["贝古","帕里"]],[87,"夕***阳","球员输球","O",2,30,["泰赫曼","布龙泽蒂","汤姆亚诺维奇"]],[87,"大满贯的W","球员输球","O",2,30,["穆霍娃","帕奎","汤姆亚诺维奇"]],[87,"小白BAILL","球员输球","O",2,30,["贝古","布龙泽蒂","汤姆亚诺维奇"]],[87,"张文静之歌","球员输球","O",2,30,["贝古","马尔蒂奇","汤姆亚诺维奇"]],[87,"德约的粉丝","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"指纹Nongzw","球员输球","O",2,30,["穆霍娃","马尔蒂奇","汤姆亚诺维奇"]],[87,"斛魈","自杀(退赛)","S",2,30,["贝古","马尔蒂奇"]],[87,"旧纳琛","自杀(退赛)","S",2,30,["贝古","帕里"]],[87,"是猫咪大王","自杀(重复)","S",2,30,["贝古","帕奎","贝古"]],[87,"此刻度人家","自杀(重复)","S",2,30,["穆霍娃","郑钦文","穆霍娃"]],[87,"活宝哈u","球员输球","O",2,30,["泰赫曼","郑钦文","汤姆亚诺维奇"]],[87,"用户6484200286","球员输球","O",2,30,["穆霍娃","布龙泽蒂","汤姆亚诺维奇"]],[87,"素***e","自杀(退赛)","S",2,30,["穆霍娃","帕奎"]],[87,"荞麦皮","球员输球","O",2,30,["穆霍娃","帕里","鲁斯"]],[87,"萨卡外","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"连b_MicleJ26","球员输球","O",2,30,["贝古","帕奎","汤姆亚诺维奇"]],[87,"重生之我在幸存者十连冠","自杀(重复)","S",2,30,["贝古","帕奎","贝古"]],[87,"钱老奶奶","球员输球","O",2,30,["泰赫曼","马尔蒂奇","汤姆亚诺维奇"]],[87,"黑***友","球员输球","O",2,30,["穆霍娃","帕奎","汤姆亚诺维奇"]],[87,"黑白_大山","球员输球","O",2,30,["泰赫曼","帕奎","汤姆亚诺维奇"]],[139,"404的Cozy","自杀(退赛)","S",1,15,["贝古"]],[139,"BBBHYYY","球员输球","O",1,15,["泰赫曼","玛利亚"]],[139,"Eric Li","球员输球","O",1,15,["诺哈-阿库古","谢里芙"]],[139,"Harry Chen","球员输球","O",1,15,["贝古","玛利亚"]],[139,"Jiakun Yi","球员输球","O",1,15,["穆霍娃","谢里芙"]],[139,"John大师兄","球员输球","O",1,15,["贝古","谢里芙"]],[139,"Riku_","球员输球","O",1,15,["贝古","斯特恩斯"]],[139,"merril_W","自杀(退赛)","S",1,15,["穆霍娃"]],[139,"wb789005","球员输球","O",1,15,["泰赫曼","谢里芙"]],[139,"whk1Q59","球员输球","O",1,15,["贝古","谢里芙"]],[139,"回破","球员输球","O",1,15,["穆霍娃","斯特恩斯"]],[139,"大白菜爱喝汤","自杀(退赛)","S",1,15,["贝古"]],[139,"用户5638241188","自杀(退赛)","S",1,15,["穆霍娃"]],[139,"用户7766595336","球员输球","O",1,15,["穆霍娃","谢里芙"]],[139,"芋y头h小m生","球员输球","O",1,15,["穆霍娃","玛利亚"]],[139,"荞三皮","球员输球","O",1,15,["泰赫曼","斯特恩斯"]],[155,"ElvisD95","球员输球","O",0,1,["布林科娃"]],[155,"JTY似水流年","球员输球","O",0,1,["布林科娃"]],[155,"Jiabei He","球员输球","O",0,1,["布林科娃"]],[155,"John-zhangsh","球员输球","O",0,1,["布林科娃"]],[155,"Ryan-Tennis","球员输球","O",0,1,["布林科娃"]],[155,"h***t","球员输球","O",0,1,["巴特尔"]],[155,"homeboyliu","球员输球","O",0,1,["布林科娃"]],[155,"k***y","球员输球","O",0,1,["布林科娃"]],[155,"kono秀明da","球员输球","O",0,1,["布林科娃"]],[155,"victorgc","球员输球","O",0,1,["布林科娃"]],[155,"yangxiaqing2","球员输球","O",0,1,["布林科娃"]],[155,"不管小哈是我的","球员输球","O",0,1,["布林科娃"]],[155,"为你而来呀","球员输球","O",0,1,["布林科娃"]],[155,"只***e","球员输球","O",0,1,["布林科娃"]],[155,"小三花和小黑喵","球员输球","O",0,1,["布林科娃"]],[155,"底线老五","球员输球","O",0,1,["布林科娃"]],[155,"德不驴","球员输球","O",0,1,["布林科娃"]],[155,"文夏在中","球员输球","O",0,1,["布林科娃"]],[155,"文文不打棒球","球员输球","O",0,1,["布林科娃"]],[155,"板尼哟","球员输球","O",0,1,["布林科娃"]],[155,"洛漠08","球员输球","O",0,1,["布林科娃"]],[155,"浙江土特产","球员输球","O",0,1,["布林科娃"]],[155,"牛牪犇18","球员输球","O",0,1,["布林科娃"]],[155,"神秘的药","球员输球","O",0,1,["巴特尔"]],[155,"精明姐姐的小秘","球员输球","O",0,1,["巴特尔"]],[155,"紫之隐小屋","球员输球","O",0,1,["布林科娃"]],[155,"继续继续快下课","球员输球","O",0,1,["里斯蒂奇"]],[155,"网球爱好者Schur","球员输球","O",0,1,["布林科娃"]],[155,"许yunkai","球员输球","O",0,1,["巴特尔"]],[155,"贝西卜殿下","球员输球","O",0,1,["布林科娃"]],[155,"过于简单0723","球员输球","O",0,1,["布林科娃"]],[155,"那不勒斯Jasper","球员输球","O",0,1,["布林科娃"]],[155,"青花比目","球员输球","O",0,1,["布林科娃"]]]}</script>
   <section class="ev-hero">
     <div class="ev-res" id="evRes"></div>
@@ -426,7 +432,7 @@ body.dark .ev-more[aria-expanded="true"]{color:#06142a;}
       <button type="button" class="rk-x" data-close="1" aria-label="关闭使用说明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="hp-bars" aria-hidden="true"><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span><span class="hp-bar"><i></i></span></div>
-    <div class="hp-body" aria-live="polite"><section class="hp-step" data-i="0" aria-label="一眼看懂这一站" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-ev-hero" data-sf="h"><span class="hp-ev-eye">EVENT RECAP · WTA · 2026</span><b>维也纳 · 2026 <span class="cl-tl" data-t="W">WTA500</span></b><span class="hp-ev-res">决赛日结束，3 位用户全程存活夺冠：</span><span class="hp-ev-champs"><i>用户A</i><i>用户B</i><i class="me">用户C · 我</i></span></div><div class="hp-ev-kpi"><span>ENTRANTS<b>64</b></span><span>CHAMPIONS<b>3</b></span><span>SURVIVAL<b>4.7%</b></span><span>DAYS<b>7</b></span></div></div><h3>一眼看懂这一站</h3><p>顶部是战报：赛事城市、级别和结果。完赛显示冠军（无人夺冠时显示最高分），进行中显示第几比赛日、还剩多少人存活；右侧四个数字是参赛、存活或夺冠人数、存活率和比赛日。</p></section><section class="hp-step" data-i="1" aria-label="本站看点" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-ev-cards"><span class="hp-ev-card hl"><em>SPOILER OF THE DAY</em><b>最佳反杀</b><span>德米纳尔 <i>18 人</i></span><small>D3 胜鲁布列夫</small></span><span class="hp-ev-card"><em>MASTER SPOILER</em><b>反杀专家</b><span>辛纳 <i>合计 21 人</i></span><small>D2 胜菲尔斯 · 9 人</small><small>D6 胜德雷珀 · 12 人</small></span><span class="hp-ev-card"><em>BIGGEST UPSET</em><b>最大冷门</b><span>博尔赫斯 胜 弗里茨</span><small>选人 2 : 15</small></span></div><div class="hp-ev-hint">冠军将在决赛后产生</div></div><h3>本站看点</h3><p>最佳反杀、反杀专家、最大冷门三张卡片总结本站看点，每条淘汰记录单独一行，合计写在球员名旁。还没有数据的卡片收成一行提示，例如“冠军将在决赛后产生”。</p></section><section class="hp-step" data-i="2" aria-label="筛选与排序" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-row"><span class="hp-chip">全部 64</span><span class="hp-chip on">存活 3<i class="hp-ping"></i></span><span class="hp-chip">出局 52</span><span class="hp-chip">自杀 9</span></div><div class="hp-ev-th"><span>排名</span><span>用户名</span><span>存活天数 ↕</span><span>本站得分 ↓</span></div><span class="hp-ev-row"><b>1</b><b>用户A</b><span>7</span><strong>1000</strong></span><span class="hp-ev-row"><b>1</b><b>用户B</b><span>7</span><strong>1000</strong></span><span class="hp-foot">显示 3 / 64 位用户</span></div><h3>筛选与排序</h3><p>按状态筛选存活、出局或自杀，用搜索框找用户名；点深色表头的“排名”“存活天数”“本站得分”切换排序，下方显示筛到的人数。</p></section><section class="hp-step" data-i="3" aria-label="选人明细与手机卡片" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-ev-drw"><span class="hp-ev-row on"><b>4</b><b>用户D</b><span>6</span><strong>600</strong><em>选人明细 ▴</em></span><span class="hp-ev-hist"><i>D1 辛纳 <u>晋级</u></i><i>D2 鲁内 <u>晋级</u></i><i>D3 弗里茨 <u class="x">输球</u></i></span></div></div><h3>选人明细与手机卡片</h3><p>点“选人明细”在该行下方展开抽屉，逐日列出此人选了谁、哪天出局。手机上表格变成卡片，点卡片展开同样的明细。</p></section><section class="hp-step" data-i="4" aria-label="关注与“我”" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-row"><span class="hp-chip gold">★ 只看关注<i class="hp-ping"></i></span></div><div class="hp-list"><span class="me"><b>用户C</b><em class="hp-me">我</em></span><span><b>☆ 用户D</b><em class="hp-tag">★对手</em></span></div><div class="hp-menu hp-menu-l"><span class="hp-ck on">好友</span><span class="hp-ck">对手</span><span class="hp-blue">设为“我”</span></div></div><h3>关注与“我”</h3><p>点用户名前的 ☆ 把用户加入关注列表或设为“我”，与排名页共用，只保存在本机。打开“只看关注”只看他们这一站的成绩。</p></section></div>
+    <div class="hp-body" aria-live="polite"><section class="hp-step" data-i="0" aria-label="一眼看懂这一站" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-ev-hero" data-sf="c"><span class="hp-ev-eye">EVENT RECAP · WTA · 2026</span><b>维也纳 · 2026 <span class="cl-tl" data-t="W">WTA500</span></b><span class="hp-ev-res">决赛日结束，3 位用户全程存活夺冠：</span><span class="hp-ev-champs"><i>用户A</i><i>用户B</i><i class="me">用户C · 我</i></span></div><div class="hp-ev-kpi"><span>ENTRANTS<b>64</b></span><span>CHAMPIONS<b>3</b></span><span>SURVIVAL<b>4.7%</b></span><span>DAYS<b>7</b></span></div></div><h3>一眼看懂这一站</h3><p>顶部是战报：赛事城市、级别和结果。完赛显示冠军（无人夺冠时显示最高分），进行中显示第几比赛日、还剩多少人存活；右侧四个数字是参赛、存活或夺冠人数、存活率和比赛日。</p></section><section class="hp-step" data-i="1" aria-label="本站看点" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-ev-cards"><span class="hp-ev-card hl"><em>SPOILER OF THE DAY</em><b>最佳反杀</b><span>德米纳尔 <i>18 人</i></span><small>D3 胜鲁布列夫</small></span><span class="hp-ev-card"><em>MASTER SPOILER</em><b>反杀专家</b><span>辛纳 <i>合计 21 人</i></span><small>D2 胜菲尔斯 · 9 人</small><small>D6 胜德雷珀 · 12 人</small></span><span class="hp-ev-card"><em>BIGGEST UPSET</em><b>最大冷门</b><span>博尔赫斯 胜 弗里茨</span><small>选人 2 : 15</small></span></div><div class="hp-ev-hint">冠军将在决赛后产生</div></div><h3>本站看点</h3><p>最佳反杀、反杀专家、最大冷门三张卡片总结本站看点，每条淘汰记录单独一行，合计写在球员名旁。还没有数据的卡片收成一行提示，例如“冠军将在决赛后产生”。</p></section><section class="hp-step" data-i="2" aria-label="筛选与排序" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-row"><span class="hp-chip">全部 64</span><span class="hp-chip on">存活 3<i class="hp-ping"></i></span><span class="hp-chip">出局 52</span><span class="hp-chip">自杀 9</span></div><div class="hp-ev-th"><span>排名</span><span>用户名</span><span>存活天数 ↕</span><span>本站得分 ↓</span></div><span class="hp-ev-row"><b>1</b><b>用户A</b><span>7</span><strong>1000</strong></span><span class="hp-ev-row"><b>1</b><b>用户B</b><span>7</span><strong>1000</strong></span><span class="hp-foot">显示 3 / 64 位用户</span></div><h3>筛选与排序</h3><p>按状态筛选存活、出局或自杀，用搜索框找用户名；点深色表头的“排名”“存活天数”“本站得分”切换排序，下方显示筛到的人数。</p></section><section class="hp-step" data-i="3" aria-label="选人明细与手机卡片" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-ev-drw"><span class="hp-ev-row on"><b>4</b><b>用户D</b><span>6</span><strong>600</strong><em>选人明细 ▴</em></span><span class="hp-ev-hist"><i>D1 辛纳 <u>晋级</u></i><i>D2 鲁内 <u>晋级</u></i><i>D3 弗里茨 <u class="x">输球</u></i></span></div></div><h3>选人明细与手机卡片</h3><p>点“选人明细”在该行下方展开抽屉，逐日列出此人选了谁、哪天出局。手机上表格变成卡片，点卡片展开同样的明细。</p></section><section class="hp-step" data-i="4" aria-label="关注与“我”" hidden><div class="hp-stage" aria-hidden="true"><div class="hp-row"><span class="hp-chip gold">★ 只看关注<i class="hp-ping"></i></span></div><div class="hp-list"><span class="me"><b>用户C</b><em class="hp-me">我</em></span><span><b>☆ 用户D</b><em class="hp-tag">★对手</em></span></div><div class="hp-menu hp-menu-l"><span class="hp-ck on">好友</span><span class="hp-ck">对手</span><span class="hp-blue">设为“我”</span></div></div><h3>关注与“我”</h3><p>点用户名前的 ☆ 把用户加入关注列表或设为“我”，与排名页共用，只保存在本机。打开“只看关注”只看他们这一站的成绩。</p></section></div>
     <div class="rk-dlg-ft">
       <button type="button" class="rk-btn-text" id="rkHelpMute">不再自动显示</button>
       <span class="rk-dlg-nav"><button type="button" class="rk-btn" id="rkHelpPrev">上一步</button><button type="button" class="rk-btn rk-btn-pri" id="rkHelpNext">下一步</button></span>
