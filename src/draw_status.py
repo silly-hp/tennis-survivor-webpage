@@ -11,6 +11,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from logger import get_logger
+from season import season_day
 
 logger = get_logger(__name__)
 
@@ -753,7 +754,7 @@ def parse_pick_days(html: str, year: str | int | None = None) -> list[dict[str, 
         if not match:
             continue
         day = int(match.group(1))
-        date = datetime(year_int, int(match.group(2)), int(match.group(3))).date()
+        date = season_day(year_int, match.group(2), match.group(3))
         by_day[day] = {
             "day": day,
             "date": date,

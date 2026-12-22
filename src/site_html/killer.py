@@ -82,13 +82,12 @@ def _data_js(board: dict[str, Any], tour: str) -> str:
         events.append([season, city, level(label), surface_code(city, code, season),
                        event_id if has_page else ""])
     data = {
-        "season": board["season"],
         "code": code,
         "events": events,
         "players": board["players"],
         "records": board["records"],
-        "picks": [[p, cur, level(label), n] for p, cur, label, n in board["picks"]],
-        "wins": [[p, cur, level(label), n] for p, cur, label, n in board["wins"]],
+        "picks": [[p, season, level(label), n] for p, season, label, n in board["picks"]],
+        "wins": [[p, season, level(label), n] for p, season, label, n in board["wins"]],
     }
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return f"(window.__KB=window.__KB||{{}}).{tour}={blob};\n"
@@ -173,22 +172,22 @@ def _render_page(
     board: str,
     tour: str,
     *,
-    in_season: bool,
-    season: int,
+    season: int | None,
+    seasons: list[int],
     updated: str,
     data_hrefs: list[str],
     output_path: Path,
 ) -> str:
     text = _BOARDS[board]
-    year = str(season) if in_season else ""
+    year = str(season or "")
     boards = _segments(
         [(t["tab"], killer_page_name(year, tour, key), key == board) for key, t in _BOARDS.items()],
         "榜单",
     )
     ranges = _segments(
         [
-            (f"{season} 赛季", killer_page_name(str(season), tour, board), in_season),
-            ("历年总榜", killer_page_name("", tour, board), not in_season),
+            *((f"{y} 赛季", killer_page_name(str(y), tour, board), y == season) for y in seasons),
+            ("历年总榜", killer_page_name("", tour, board), season is None),
         ],
         "范围",
     )
@@ -199,7 +198,7 @@ def _render_page(
     cfg = {
         "board": board,
         "tours": ["ATP", "WTA"] if tour == "ALL" else [tour],
-        "season": season if in_season else 0,
+        "season": season or 0,
         "levels": _LEVELS,
         "allTime": killer_page_name("", tour, board),
         "text": text,
@@ -236,7 +235,7 @@ def _render_page(
         tour="",
         eyebrow=" · ".join(
             (text["eye"], "ATP + WTA" if tour == "ALL" else tour,
-             f"{season} Season" if in_season else "All Time")
+             f"{season} Season" if season else "All Time")
         ),
         updated=updated,
         extra_tags=None,
@@ -258,9 +257,15 @@ def render_killer_pages(
 ) -> list[Path]:
     """Write all 杀手榜 / 克星榜 pages from ``h2h.prepare_killer_boards``.
 
-    Returns the 12 paths: 2 boards × ATP / WTA / 联合 × season / all time.
+    One page per 2 boards × ATP / WTA / 联合 × range. The ranges are ``season``,
+    each earlier season that already has boards, and all time; every page is
+    rewritten because they share one data file.
     """
     out = Path(out_dir)
+    earlier = {
+        int(p.name[:4]) for p in out.glob("[0-9][0-9][0-9][0-9]atpkiller.html")
+    }
+    seasons = [season, *sorted((y for y in earlier if y < season), reverse=True)]
     hrefs = {
         tour: write_data_js(f"killer_{tour.lower()}.js", _data_js(data, tour), hashed=False)[0]
         for tour, data in boards.items()
@@ -268,13 +273,13 @@ def render_killer_pages(
     paths = []
     for board in _BOARDS:
         for tour in _TOURS:
-            for in_season in (True, False):
-                path = out / killer_page_name(str(season) if in_season else "", tour, board)
+            for shown in (*seasons, None):
+                path = out / killer_page_name(str(shown or ""), tour, board)
                 _render_page(
                     board,
                     tour,
-                    in_season=in_season,
-                    season=season,
+                    season=shown,
+                    seasons=seasons,
                     updated=updated,
                     data_hrefs=list(hrefs.values()) if tour == "ALL" else [hrefs[tour]],
                     output_path=path,
@@ -556,7 +561,7 @@ ready(function(){
   if(C.tours.some(t=>!D[t])){ $('kbCount').textContent='数据没有加载成功，请刷新页面'; return; }
 
   // ── ranking ──
-  // records: [loser, event, round, winner or -1, kills], costliest first; picks / wins: [player, is current season, level, n]
+  // records: [loser, event, round, winner or -1, kills], costliest first; picks / wins: [player, season, level, n]
   const cache={};
   function ranked(lv){
     const key=String(lv); if(cache[key]) return cache[key];
@@ -565,14 +570,14 @@ ready(function(){
       const d=D[t], by=new Map();
       const get=p=>{ if(!by.has(p)) by.set(p,{id:t+p,t,name:d.players[p],kills:0,max:0,n:0,den:0,recs:[]}); return by.get(p); };
       const okLv=l=>lv<0||l===lv;
-      if(KILLER) d.picks.forEach(r=>{ if((!C.season||r[1])&&okLv(r[2])){ const o=get(r[0]); o.den+=r[3]; o.n=o.den; } });
+      if(KILLER) d.picks.forEach(r=>{ if((!C.season||r[1]===C.season)&&okLv(r[2])){ const o=get(r[0]); o.den+=r[3]; o.n=o.den; } });
       d.records.forEach(r=>{
         const e=d.events[r[1]], who=KILLER?r[0]:r[3], vs=KILLER?r[3]:r[0];
         if(who<0||(C.season&&e[0]!==C.season)||!okLv(e[2])) return;
         const o=get(who); o.kills+=r[4]; o.max=Math.max(o.max,r[4]); if(!KILLER) o.n++;
         o.recs.push({e,round:r[2],vs:vs<0?'':d.players[vs],k:r[4]});
       });
-      if(!KILLER) d.wins.forEach(r=>{ if((!C.season||r[1])&&okLv(r[2])&&by.has(r[0])) by.get(r[0]).den+=r[3]; });
+      if(!KILLER) d.wins.forEach(r=>{ if((!C.season||r[1]===C.season)&&okLv(r[2])&&by.has(r[0])) by.get(r[0]).den+=r[3]; });
       by.forEach(o=>{ o.rate=o.den?o.kills/o.den*(KILLER?100:1):-1; out.push(o); });
     });
     out.sort((a,b)=>b.kills-a.kills||b.rate-a.rate||b.max-a.max);

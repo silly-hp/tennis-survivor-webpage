@@ -423,10 +423,12 @@ def _records_from_event(
     return records
 
 
-def _list_tour_events(tennis_type: str, years: list[int] | None = None) -> list[dict[str, Any]]:
+def _list_tour_events(
+    tennis_type: str, years: list[int] | None = None, season: Optional[int] = None
+) -> list[dict[str, Any]]:
     """Build event catalog from frog calendar pages (primary event per week)."""
     tour = TOUR_CODE[tennis_type]
-    current_year = beijing_now().year
+    current_year = season or beijing_now().year
     years = years or list(range(current_year - 2, current_year + 1))
     events: list[dict[str, Any]] = []
     for year in years:
@@ -520,6 +522,7 @@ def _collect_history(
     current_event: Optional[dict[str, Any]] = None,
     cache_path: Path = STATS_CACHE,
     refresh: bool = True,
+    season: Optional[int] = None,
 ) -> list[dict[str, Any]]:
     live_key = None
     if current_event and current_event.get("name"):
@@ -576,7 +579,7 @@ def _collect_history(
             logger.info(f"backfilled players into stats cache {cache_path}")
         return records
 
-    catalog = _list_tour_events(tennis_type)
+    catalog = _list_tour_events(tennis_type, season=season)
     # Also keep cache-only events not in the (primary-only) calendar scan
     catalog_keys = {_event_cache_key(info) for info in catalog}
     for key, cached in list(tour_cache.items()):
@@ -629,6 +632,12 @@ def _collect_history(
                 changed = True
             if _snapshot_is_final(cached.get("records") or [], points):
                 event_records = _hydrate_with_players(cached)
+                # The calendar owns the week; older snapshots can hold a wrong one.
+                if any(row.get("monday") != info["monday"] for row in event_records):
+                    for row in event_records:
+                        row["monday"] = info["monday"]
+                    cached["records"] = _serialize_records(event_records)
+                    changed = True
                 records.extend(event_records)
                 continue
             logger.info(
@@ -1010,6 +1019,7 @@ def build_player_stats(
     cache_path: Path = STATS_CACHE,
     refresh: bool = True,
     boards_out: Optional[dict[str, list]] = None,
+    season: Optional[int] = None,
 ) -> pd.DataFrame:
     """Build the career-stats table for ``atp`` or ``wta``."""
     tennis_type = tennis_type.strip().lower()
@@ -1031,10 +1041,10 @@ def build_player_stats(
     )
     this_monday = beijing_now().replace(hour=0, minute=0, second=0, microsecond=0)
     this_monday = this_monday - timedelta(days=this_monday.weekday())
-    season_year = this_monday.year
+    season_year = season or this_monday.year
     window_start = this_monday - timedelta(weeks=52)
     records = _collect_history(
-        tennis_type, current_event, cache_path=cache_path, refresh=refresh
+        tennis_type, current_event, cache_path=cache_path, refresh=refresh, season=season
     )
 
     if not records:
@@ -1276,6 +1286,7 @@ def build_combined_player_stats(
     wta_event: Optional[dict[str, Any]] = None,
     cache_path: Path = STATS_CACHE,
     refresh: bool = True,
+    season: Optional[int] = None,
 ) -> pd.DataFrame:
     """Career table for one user across ATP and WTA.
 
@@ -1297,10 +1308,11 @@ def build_combined_player_stats(
                 cache_path=cache_path,
                 refresh=refresh,
                 boards_out=sink,
+                season=season,
             )
             boards[tour] = sink.get(tour) or []
         records = _collect_history(
-            tour, current[tour], cache_path=cache_path, refresh=refresh
+            tour, current[tour], cache_path=cache_path, refresh=refresh, season=season
         )
         if not records:
             continue
@@ -1321,7 +1333,7 @@ def build_combined_player_stats(
     best_score, weeks_at_one = _combined_peaks(boards["atp"] or [], boards["wta"] or [])
     this_monday = beijing_now().replace(hour=0, minute=0, second=0, microsecond=0)
     this_monday = this_monday - timedelta(days=this_monday.weekday())
-    season_year = this_monday.year
+    season_year = season or this_monday.year
     window_start = this_monday - timedelta(weeks=52)
 
     refs = {tour: _event_refs(tour, cache_path) for tour in ("atp", "wta")}
@@ -1381,6 +1393,7 @@ def update_player_stats_pages(
     atp_event: Optional[dict[str, Any]] = None,
     wta_event: Optional[dict[str, Any]] = None,
     updated: Optional[str] = None,
+    season: Optional[int] = None,
 ) -> list[Path]:
     """Build ATP/WTA show pages, plus the combined page when both tours run."""
     from site_html.career import render_career_page
@@ -1390,13 +1403,13 @@ def update_player_stats_pages(
     written: list[Path] = []
     current = {"atp": atp_event, "wta": wta_event}
     boards: dict[str, list] = {}
-    # same season as the 赛季 columns: the year of this week's Monday
+    # config ``year`` when called from main; else the year of this week's Monday
     now = beijing_now()
-    season = (now - timedelta(days=now.weekday())).year
+    season = season or (now - timedelta(days=now.weekday())).year
     for tour in tours:
         logger.info(f"building {tour.upper()} player stats (refresh={refresh})")
         df = build_player_stats(
-            tour, current.get(tour), refresh=refresh, boards_out=boards
+            tour, current.get(tour), refresh=refresh, boards_out=boards, season=season
         )
         out = output_dir / f"{tour}_show.html"
         render_career_page(df, tour.upper(), season=season, updated=updated, output_path=out)
@@ -1410,6 +1423,7 @@ def update_player_stats_pages(
             atp_event=atp_event,
             wta_event=wta_event,
             refresh=refresh,
+            season=season,
         )
         out = output_dir / "combined_show.html"
         render_career_page(combined, "ALL", season=season, updated=updated, output_path=out)

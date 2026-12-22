@@ -13,6 +13,7 @@ from h2h import (
     prepare_killer_boards,
     update_h2h_csv_for_new_day,
 )
+from season import FIRST_SEASON, resolve_season
 from write_config import build_tour_config, ConfigManager, validate_event
 from logger import get_logger
 from output_format import (
@@ -69,6 +70,7 @@ from player_stats import update_player_stats_pages
 from combined_ranking import update_combined_pages
 from event_calendar import update_survivor_calendar_pages
 from home_weeks import prepare_home_weeks
+from site_html.header import killer_page_name
 from survivor_trend import pick_summary, summary_checkin, survivor_series
 from day_killers import daily_killer_stats
 
@@ -633,7 +635,8 @@ def prepare_weather(cfg, atp_cfg, wta_cfg, atp_name, wta_name, output_dir):
         (f"WTA · {wta_name}", wta_cfg),
     ):
         venue_key = _venue_key(venue_cfg)
-        if venue_key is None:
+        # The coordinates outlive the event; no event, no venue weather.
+        if venue_key is None or venue_cfg.get("event") is None:
             continue
         grouped = grouped_venues.setdefault(venue_key, {"labels": [], "cfg": venue_cfg})
         grouped["labels"].append(label)
@@ -668,7 +671,7 @@ def prepare_weather(cfg, atp_cfg, wta_cfg, atp_name, wta_name, output_dir):
 
 def update_killer_pages():
     paths = render_killer_pages(
-        prepare_killer_boards(current_season=YEAR),
+        prepare_killer_boards(),
         season=YEAR,
         updated=datetime.now().strftime(datetime_format),
     )
@@ -763,7 +766,7 @@ def update_rank_pages(
         summary_df=atp_stats,
         picks_open=picks_open("ATP"),
         killer_df=atp_killers,
-        extra_tags=["2026"],
+        extra_tags=[str(YEAR)],
         finals_top=8,
         available_players=atp_players,
         live_players=atp_live_players,
@@ -836,7 +839,7 @@ def update_rank_pages(
         summary_df=wta_stats,
         picks_open=picks_open("WTA"),
         killer_df=wta_killers,
-        extra_tags=["2026"],
+        extra_tags=[str(YEAR)],
         finals_top=8,
         available_players=wta_players,
         live_players=wta_live_players,
@@ -1012,7 +1015,7 @@ def update_h2h_and_killers(
     if full_rebuild_hour is not None and datetime.now().hour == int(full_rebuild_hour):
         try:
             season_parts, failed_parts = [], []
-            for y in range(2024, YEAR + 1):
+            for y in range(FIRST_SEASON, YEAR + 1):
                 season_df, season_failed = build_season_h2h(y)
                 season_parts.append(season_df)
                 failed_parts.append(season_failed)
@@ -1030,7 +1033,8 @@ def update_h2h_and_killers(
             full_h2h.to_csv(tmp_path, index=False)
             os.replace(tmp_path, h2h_cfg["csv_path"])
             logger.info(
-                "[H2H] Full rebuild completed for seasons=2024-%s, rows=%s, failed_events=%s",
+                "[H2H] Full rebuild completed for seasons=%s-%s, rows=%s, failed_events=%s",
+                FIRST_SEASON,
                 YEAR,
                 len(full_h2h),
                 len(failed),
@@ -1048,31 +1052,53 @@ def update_h2h_and_killers(
     update_h2h_pages(atp_r, wta_r)
 
 
+_NO_EVENT = {
+    "event": None,
+    "name": None,
+    "week_start_date": None,
+    "removed_tournament_name": None,
+}
+
+
 def refresh_event_config():
-    CURRENT_YEAR = datetime.today().year
-    calendar, _ = fetch_survivor_calendar_event_df(CURRENT_YEAR)
-    calendar_en, _ = fetch_survivor_calendar_event_df(CURRENT_YEAR, language="en")
+    config_file = ConfigManager(CONFIG_PATH)
+    saved = config_file.load().get("year")
+    season = resolve_season(
+        saved,
+        datetime.today(),
+        lambda year: fetch_survivor_calendar_event_df(year)[0],
+    )
+    if saved != season:
+        # Last season's events do not exist under the new season's URLs.
+        config_file.update({"year": season, "atp": _NO_EVENT, "wta": _NO_EVENT})
+        logger.info(f"Season {saved} → {season}")
+    calendar, _ = fetch_survivor_calendar_event_df(season)
+    calendar_en, _ = fetch_survivor_calendar_event_df(season, language="en")
     new_calendar = calendar.merge(
         calendar_en[["event_id", "event_tour", "city"]],
         how="left",
         on=["event_id", "event_tour"],
         suffixes=("", "_en"),
     )
-    config_file = ConfigManager(CONFIG_PATH)
-    if config_file.load().get("year") != CURRENT_YEAR:
-        config_file.update({"year": CURRENT_YEAR})
+    failed = []
     for tour in [("atp", "ms"), ("wta", "ws")]:
-        event = find_ongoing_event(new_calendar, tour[1])
-        rank, _ = fetch_table(option="rank", tour=tour[1])
-        valid_flag = validate_event(event)
-        event_config = build_tour_config(
-            event,
-            config_file,
-            tour_label=tour[0],
-            valid_flag=valid_flag,
-            ranking_monday=pd.Timestamp(rank["monday"].iloc[0]),
-        )
-        logger.info(f"Update {tour[0]} event: {event_config['name']}")
+        try:
+            event = find_ongoing_event(new_calendar, tour[1])
+            rank, _ = fetch_table(option="rank", tour=tour[1])
+            event_config = build_tour_config(
+                event,
+                config_file,
+                tour_label=tour[0],
+                valid_flag=validate_event(event),
+                ranking_monday=pd.Timestamp(rank["monday"].iloc[0]),
+            )
+            logger.info(f"Update {tour[0]} event: {event_config.get('name')}")
+        except Exception:
+            # One tour must not hold back the other.
+            logger.exception(f"{tour[0]} event refresh failed")
+            failed.append(tour[0])
+    if failed:
+        raise RuntimeError(f"event refresh failed for {', '.join(failed)}")
 
 
 def _load_cfg():
@@ -1107,6 +1133,7 @@ def run_player_stats(refresh: bool = True):
             "id": wta_cfg.get("event"),
         },
         updated=datetime.now().strftime(datetime_format),
+        season=int(YEAR),
     )
 
 
@@ -1287,12 +1314,13 @@ def main(*, mode: str = "default"):
     if should_render_index:
         render_index(
             stats={
+                "season": int(YEAR),
                 "atp_total": atp_total,
                 "atp_today": atp_today,
                 "wta_total": wta_total,
                 "wta_today": wta_today,
-                "atp_name": f"{atp_cfg['name']}",
-                "wta_name": f"{wta_cfg['name']}",
+                "atp_name": atp_cfg["name"] or "",
+                "wta_name": wta_cfg["name"] or "",
                 "atp_day": atp_day,
                 "wta_day": wta_day,
             },
@@ -1368,6 +1396,13 @@ def main(*, mode: str = "default"):
     )
 
     if mode == "live":
+        # The homepage links this season's boards; the daily run that normally
+        # writes them can be a day away when the season has just changed.
+        if not Path(output_dir, killer_page_name(str(YEAR), "ATP", "killer")).exists():
+            try:
+                update_killer_pages()
+            except Exception:
+                logger.exception("Killer boards for the new season failed")
         _cleanup_stale_assets()
         return
 

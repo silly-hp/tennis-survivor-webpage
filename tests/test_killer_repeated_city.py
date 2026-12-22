@@ -36,7 +36,7 @@ def _boards(tmp_path, monkeypatch):
     monkeypatch.setattr(
         h2h, "load_draw_matches", lambda *_: [{"winner": "球员乙", "loser": "球员甲"}]
     )
-    return h2h.prepare_killer_boards(str(tmp_path / "h2h.csv"), 2026, str(tmp_path))
+    return h2h.prepare_killer_boards(str(tmp_path / "h2h.csv"), str(tmp_path))
 
 
 def test_march_event_counts_and_finals_do_not(tmp_path, monkeypatch):
@@ -44,5 +44,5 @@ def test_march_event_counts_and_finals_do_not(tmp_path, monkeypatch):
     assert wta["events"] == [(2026, CITY, "1000", "1")]
     loser, winner = wta["players"].index("球员甲"), wta["players"].index("球员乙")
     assert [(r[0], r[3], r[4]) for r in wta["records"]] == [(loser, winner, 2)]
-    assert sorted(wta["picks"]) == sorted([[loser, 1, "1000", 2], [winner, 1, "1000", 1]])
-    assert wta["wins"] == [[winner, 1, "1000", 1]]
+    assert sorted(wta["picks"]) == sorted([[loser, 2026, "1000", 2], [winner, 2026, "1000", 1]])
+    assert wta["wins"] == [[winner, 2026, "1000", 1]]

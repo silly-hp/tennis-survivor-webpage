@@ -6,6 +6,7 @@ from pathlib import Path
 from geopy.geocoders import Nominatim
 import html as html_lib
 from logger import get_logger
+from season import season_day
 import pandas as pd
 import re
 import requests
@@ -19,8 +20,6 @@ logger = get_logger(__name__)
 
 RANK_PAGE_URL = "https://www.live-tennis.cn/zh/survivor/rank/"
 EVENT_BASE_URL = "https://www.live-tennis.cn/zh/survivor/event/"
-CALENDAR_YEAR = 2026
-CALENDAR_URL = f"https://www.live-tennis.cn/zh/survivor/calendar/{CALENDAR_YEAR}"
 FETCH_ALL = True  # True: fetch all pages; False: first page only
 PAGE_SIZE = 100  # DataTables page length
 DEVICE = "pc"  # matches site request payload
@@ -586,6 +585,8 @@ def fetch_survivor_calendar_event_df(
     parse_warnings = []
 
     calendar_rows = doc.xpath("//div[contains(@class, 'cSurvivorCalendarRow')]")
+    # Weeks run in order. December weeks at the top belong to the year before.
+    before_january = True
     for r in calendar_rows:
         mmdd_txt = " ".join(
             " ".join(
@@ -599,9 +600,11 @@ def fetch_survivor_calendar_event_df(
         if re.fullmatch(r"\d{1,2}-\d{1,2}", mmdd_txt):
             m0, d0 = mmdd_txt.split("-")
             mmdd_norm = f"{int(m0):02d}-{int(d0):02d}"
+            before_january = before_january and int(m0) == 12
+            week_year = int(calendar_year) - int(before_january)
             try:
                 week_start_date = pd.to_datetime(
-                    f"{int(calendar_year)}-{mmdd_norm}",
+                    f"{week_year}-{mmdd_norm}",
                     format="%Y-%m-%d",
                     errors="coerce",
                 )
@@ -825,7 +828,7 @@ def fetch_event_detail(
                 m, d = date_part.split("/")
                 try:
                     days[day_num] = {
-                        "date": _date(int(year), int(m), int(d)).isoformat()
+                        "date": season_day(year, m, d).isoformat()
                     }
                 except ValueError:
                     pass

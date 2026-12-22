@@ -14,14 +14,14 @@ from typing import Any, Optional
 import pandas as pd
 
 from combined_finals import (
-    load_year_end,
+    YearEndResult,
     points_event_name,
-    select_field,
     strip_individual_finals,
     current_event_is_finals,
 )
 from live_settlement import _as_key
 from logger import get_logger
+from year_end import rolling_year_end, season_year_end
 
 logger = get_logger(__name__)
 
@@ -484,28 +484,28 @@ def update_combined_pages(
         atp_year=year,
         wta_year=year,
     )
-    try:
-        year_end = load_year_end(int(year)) if year else None
-    except Exception:
-        logger.exception("联合年终结算失败，联合榜先不含这项分")
-        year_end = None
-    if year_end is not None:
-        entries = _ranking_entries(race)
-        known = {uid for uid, _points, _name in entries}
-        for uid, name in year_end.names.items():
-            if uid not in known:
-                entries.append((uid, 0, name))
-        roster = select_field(
-            entries,
-            year_end.participated,
-            locked=year_end.locked,
-        )
+    if year:
+
+        def entries(result) -> list[tuple[str, int, str]]:
+            ranked = _ranking_entries(race)
+            known = {uid for uid, _points, _name in ranked}
+            return ranked + [
+                (uid, 0, name) for uid, name in result.names.items() if uid not in known
+            ]
+
+        try:
+            year_end, roster = season_year_end(int(year), entries, data_dir)
+        except Exception:
+            logger.exception("联合年终结算失败，联合榜先不含本赛季这项分")
+            year_end, roster = YearEndResult(), None
         if roster is None:
-            logger.info("都灵首日未结算，联合年终先给所有选人记分")
+            logger.info("联合年终名单未定，先给所有选人记分")
         else:
             logger.info(f"都灵首日已结算，联合年终名单 {len(roster)} 人")
+        # Champion board: this season's finals. Live board: rolling 52 weeks.
+        rolling = rolling_year_end(int(year), year_end, roster, data_dir)
         instant = _status_by_year_end(
-            _with_year_end(instant, year_end, roster), roster, year_end
+            _with_year_end(instant, rolling, None), roster, year_end
         )
         race = _status_by_year_end(
             _with_year_end(race, year_end, roster), roster, year_end
