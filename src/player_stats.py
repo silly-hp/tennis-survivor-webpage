@@ -34,6 +34,7 @@ from points_calculation import (
     _calculate_points_wta,
     parse_events,
 )
+from site_html.types_meta import champion_type_label
 from tour_rules import TourRules, row_total
 
 logger = get_logger(__name__)
@@ -60,7 +61,7 @@ TWO_WEEK_EVENTS = set(GRAND_SLAMS) | {
 PLAYED_STATUS = {"存活", "球员输球", "球员退赛", "自杀(退赛)", "自杀(重复)", "自杀(主备冲突)"}
 # Bump when PLAYED_STATUS / who counts as played changes so snapshots refetch.
 PLAYED_REV = 3
-# Long free-text details live in the row-click modal (not table columns).
+# Titles, runner-ups and streaks live in the career page's row drawer (not table columns).
 DISPLAY_COLS = [
     "排名",
     "用户名",
@@ -123,7 +124,8 @@ def _played(row: dict[str, Any]) -> bool:
     return status in PLAYED_STATUS
 
 
-def _win_streak(person: pd.DataFrame) -> tuple[int, str]:
+def _win_streak(person: pd.DataFrame) -> tuple[int, list[tuple[str, int]]]:
+    """Longest run of survived days, as (days, [(event label, days there)])."""
     rows = list(person.sort_values(["monday", "name"]).itertuples())
     best_days = -1
     best: list[tuple[str, int]] = []
@@ -151,9 +153,7 @@ def _win_streak(person: pd.DataFrame) -> tuple[int, str]:
         elif int(row.day) > 0:
             consider([(row.label, int(row.day))])
         index += 1
-    if best_days < 0:
-        return 0, ""
-    return best_days, ", ".join(f"{name}({days})" for name, days in best)
+    return max(best_days, 0), best
 
 
 def _longest_streak(
@@ -254,8 +254,8 @@ def _pick_actions(
     return [("correct", "")] * int(day) + [("wrong", "")]
 
 
-def _lose_streak(person: pd.DataFrame) -> tuple[int, str]:
-    """Longest run of consecutive wrong-pick days.
+def _lose_streak(person: pd.DataFrame) -> tuple[int, list[str]]:
+    """Longest run of consecutive wrong-pick days, as (days, event label per day).
 
     选对打断；轮空不计；每站出局那天的选错 +1。
     """
@@ -284,7 +284,26 @@ def _lose_streak(person: pd.DataFrame) -> tuple[int, str]:
     if streak > best:
         best = streak
         best_detail = detail[:]
-    return best, ", ".join(best_detail)
+    return best, best_detail
+
+
+def _event_refs(tour: str, cache_path: Path) -> dict[str, tuple[str, str, str, str, str]]:
+    """Record label -> (tour, event id, year, name, level), for the career page.
+
+    The level comes from the champion's score: it is stored per edition, while
+    the city tables go stale when a stop changes tier.
+    """
+    refs = {}
+    for event in _load_cache(cache_path).get(tour, {}).values():
+        if not isinstance(event, dict) or not event.get("records"):
+            continue
+        year, name = str(event.get("year") or ""), str(event.get("name") or "")
+        level = re.sub(r"^(ATP|WTA)", "", champion_type_label(name, tour))
+        points = event.get("day_points") or []
+        if level in {"1000", "500", "250"} and points and int(points[-1]) in (1000, 500, 250):
+            level = str(int(points[-1]))
+        refs[str(event["records"][0]["label"])] = (tour.upper(), str(event.get("id") or ""), year, name, level)
+    return refs
 
 
 def _unique_event_name(name: str, year: str, used: set[str]) -> str:
@@ -1135,6 +1154,7 @@ def build_player_stats(
     for uid, nweeks in rolled_weeks.items():
         weeks_at_one[uid] += nweeks
 
+    refs = _event_refs(tennis_type, cache_path)
     rows_out: list[dict[str, Any]] = []
     for uid, meta in users.iterrows():
         person = history[history["主键"] == uid].sort_values("monday")
@@ -1155,8 +1175,6 @@ def build_player_stats(
         all_rate = (
             round(float(person["day"].sum()) / all_possible, 6) if all_possible else 0.0
         )
-        title_labels = [str(x) for x in titles["label"].tolist()]
-        runner_labels = [str(x) for x in runners["label"].tolist()]
         rows_out.append(
             {
                 "主键": uid,
@@ -1174,10 +1192,10 @@ def build_player_stats(
                 "赛季存活率": season_rate,
                 "历史存活率": all_rate,
                 CAREER_DETAIL_COL: {
-                    "titles": title_labels,
-                    "runners": runner_labels,
-                    "win_streak": str(win_detail or ""),
-                    "lose_streak": str(lose_detail or ""),
+                    "titles": [refs[label] for label in titles["label"]],
+                    "runners": [refs[label] for label in runners["label"]],
+                    "win_streak": [(refs[label], days) for label, days in win_detail],
+                    "lose_streak": [refs[label] for label in lose_detail],
                 },
             }
         )
@@ -1250,16 +1268,6 @@ def _combined_peaks(
     return best_score, dict(weeks_at_one)
 
 
-def _tagged_results(rows: pd.DataFrame) -> list[str]:
-    if rows is None or rows.empty:
-        return []
-    ordered = rows.sort_values(["monday", "tour"])
-    return [
-        f"{str(row.tour).upper()} · {row.label}"
-        for row in ordered.itertuples()
-    ]
-
-
 def build_combined_player_stats(
     atp_boards: Optional[list] = None,
     wta_boards: Optional[list] = None,
@@ -1271,7 +1279,9 @@ def build_combined_player_stats(
 ) -> pd.DataFrame:
     """Career table for one user across ATP and WTA.
 
-    Counts and survival rates add the two tours together. Weekly score and
+    Counts add the two tours together. A survival rate is the days survived on
+    both tours over the event days of both tours, not a mean of the two rates.
+    Weekly score and
     the No.1 count come from the summed board. Best rank and the streak
     columns stay on the single-tour pages.
     """
@@ -1314,6 +1324,7 @@ def build_combined_player_stats(
     season_year = this_monday.year
     window_start = this_monday - timedelta(weeks=52)
 
+    refs = {tour: _event_refs(tour, cache_path) for tour in ("atp", "wta")}
     rows_out: list[dict[str, Any]] = []
     for uid, meta in users.iterrows():
         person = history[history["主键"] == uid]
@@ -1344,8 +1355,8 @@ def build_combined_player_stats(
                 "赛季存活率": season_rate,
                 "历史存活率": all_rate,
                 CAREER_DETAIL_COL: {
-                    "titles": _tagged_results(titles),
-                    "runners": _tagged_results(runners),
+                    key: [refs[row.tour][row.label] for row in rows.itertuples()]
+                    for key, rows in (("titles", titles), ("runners", runners))
                 },
             }
         )
@@ -1372,33 +1383,23 @@ def update_player_stats_pages(
     updated: Optional[str] = None,
 ) -> list[Path]:
     """Build ATP/WTA show pages, plus the combined page when both tours run."""
-    from survivor_html import render_ranking_page
+    from site_html.career import render_career_page
 
     output_dir = Path(output_dir)
     updated = updated or beijing_now().strftime("%Y年%m月%d日 %H:%M:%S")
     written: list[Path] = []
     current = {"atp": atp_event, "wta": wta_event}
     boards: dict[str, list] = {}
+    # same season as the 赛季 columns: the year of this week's Monday
+    now = beijing_now()
+    season = (now - timedelta(days=now.weekday())).year
     for tour in tours:
         logger.info(f"building {tour.upper()} player stats (refresh={refresh})")
         df = build_player_stats(
             tour, current.get(tour), refresh=refresh, boards_out=boards
         )
         out = output_dir / f"{tour}_show.html"
-        render_ranking_page(
-            df=df,
-            title=f"{tour.upper()}球员成绩统计",
-            tour=tour.upper(),
-            eyebrow=f"{tour.upper()} · Career & Cycle Stats",
-            updated=updated,
-            summary_df=None,
-            rank_change_col=None,
-            extra_tags=["生涯统计", "点击行查看夺冠/夺亚"],
-            available_players=None,
-            enable_detail=False,
-            enable_career_detail=True,
-            output_path=str(out),
-        )
+        render_career_page(df, tour.upper(), season=season, updated=updated, output_path=out)
         written.append(out)
         logger.info(f"wrote {out} ({len(df)} rows)")
     if "atp" in boards and "wta" in boards:
@@ -1411,20 +1412,7 @@ def update_player_stats_pages(
             refresh=refresh,
         )
         out = output_dir / "combined_show.html"
-        render_ranking_page(
-            df=combined,
-            title="联合球员成绩统计",
-            tour="ALL",
-            eyebrow="ATP + WTA · Career & Cycle Stats",
-            updated=updated,
-            summary_df=None,
-            rank_change_col=None,
-            extra_tags=["生涯统计", "点击行查看夺冠/夺亚"],
-            available_players=None,
-            enable_detail=False,
-            enable_career_detail=True,
-            output_path=str(out),
-        )
+        render_career_page(combined, "ALL", season=season, updated=updated, output_path=out)
         written.append(out)
         logger.info(f"wrote {out} ({len(combined)} rows)")
     return written

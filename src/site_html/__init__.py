@@ -13,6 +13,7 @@ from site_html.calendar import (
     render_calendar_page,
     render_event_score_page,
 )
+from site_html.career import render_career_page
 from site_html.champion import render_champion_page
 from site_html.h2h import render_h2h_pages
 from site_html.index import render_index
@@ -29,6 +30,7 @@ __all__ = [
     "render_index",
     "render_ranking_page",
     "render_killer_pages",
+    "render_career_page",
     "render_champion_page",
     "render_h2h_pages",
     "render_calendar_hub_page",
