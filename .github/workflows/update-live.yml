@@ -29,7 +29,9 @@ jobs:
         run: |
           python - <<'PY'
           import urllib.request
-          url = "https://www.live-tennis.cn/zh/survivor/calendar/2026"
+          import yaml
+          year = yaml.safe_load(open("config.yaml"))["year"]
+          url = f"https://www.live-tennis.cn/zh/survivor/calendar/{year}"
           try:
               with urllib.request.urlopen(url, timeout=30) as r:
                   print("live-tennis status", r.status, "len", len(r.read(200)))
@@ -61,6 +63,15 @@ jobs:
             survivor_calendar.html
             survivor_calendar_atp.html
             survivor_calendar_wta.html
+            # written here only when a new season has no boards yet
+            atpkiller.html
+            wtakiller.html
+            combined_killer.html
+            atpnemesis.html
+            wtanemesis.html
+            combined_nemesis.html
+            [0-9][0-9][0-9][0-9]*killer.html
+            [0-9][0-9][0-9][0-9]*nemesis.html
             config.yaml
             data/players.json
             data/weather_cards_cache.json
@@ -71,6 +82,7 @@ jobs:
             data/event_scores
             data/event_draws
             data/event_day_rounds
+            data/year_end
             data/gen
             assets
             "events/${year}"

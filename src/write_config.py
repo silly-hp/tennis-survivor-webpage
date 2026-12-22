@@ -388,8 +388,11 @@ def _resolve_removed_names(
     """Fetch last year's calendar and return the −52w counterpart city name(s)."""
     from event_calendar import load_or_fetch_calendar
 
-    week = pd.Timestamp(event_dict["week_start_date"])
-    year = int(week.year) - 1
+    # By season, not by the week's calendar year: a season can open in December.
+    season = event_dict.get("event_year") or event_dict.get("year")
+    if season is None or pd.isna(season):
+        season = pd.Timestamp(event_dict["week_start_date"]).year
+    year = int(season) - 1
     calendar_dir = Path(__file__).resolve().parent.parent / "data"
     last_calendar = load_or_fetch_calendar(
         year, calendar_dir=calendar_dir, refresh=True
@@ -407,6 +410,17 @@ def _resolve_removed_names(
         this_event_id=current_id,
         this_city=event_dict.get("city"),
     )
+
+
+def _board_has_event(ranking_monday, week_start) -> bool:
+    """True once the official ranking board is newer than the event's week.
+
+    Until then the finished event stays configured, so its points are not lost
+    between the final and the ranking update.
+    """
+    if not week_start or ranking_monday is None or pd.isna(ranking_monday):
+        return True
+    return pd.Timestamp(ranking_monday).normalize() > pd.Timestamp(week_start).normalize()
 
 
 def build_tour_config(
@@ -428,7 +442,11 @@ def build_tour_config(
     saved_id = config.get(tour_label, {}).get("event")
 
     if saved_id != current_id:
-        if event_dict is None:
+        if not event_dict:  # find_ongoing_event returns {} in an off week
+            saved = dict(config.get(tour_label) or {})
+            if not _board_has_event(ranking_monday, saved.get("week_start_date")):
+                logger.info("Keep %s event until the ranking board includes it", tour_label)
+                return saved
             kept = scoring_removed_value(
                 config.get(tour_label, {}).get("removed_tournament_name")
             )

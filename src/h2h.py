@@ -11,6 +11,7 @@ from home_weeks import load_calendar_json
 from logger import get_logger
 from parser import fetch_survivor_calendar_event_df, fetch_table
 from pathlib import Path
+from season import FIRST_SEASON
 from site_html.types_meta import champion_type_label
 
 try:
@@ -30,7 +31,6 @@ H2H_COLS = [
     "result",
 ]
 
-SEASONS = [2024, 2025, 2026]
 logger = get_logger(__name__)
 
 
@@ -644,14 +644,11 @@ def _event_key(season, tour: str, city: str, week_start_date) -> tuple:
 
 
 def _load_event_index(
-    calendar_dir: str, seasons: tuple[int, ...]
+    calendar_dir: str,
 ) -> dict[tuple, tuple[str, str]]:
-    """``_event_key`` -> (event_id, event type) from the calendar cache."""
+    """``_event_key`` -> (event_id, event type) from every cached calendar."""
     events: dict[tuple, tuple[str, str]] = {}
-    for year in seasons:
-        path = Path(calendar_dir) / f"calendar_{year}.json"
-        if not path.exists():
-            continue
+    for path in sorted(Path(calendar_dir).glob("calendar_[0-9][0-9][0-9][0-9].json")):
         for row in load_calendar_json(path).itertuples():
             events[_event_key(row.year, row.tour, row.city, row.week_start_date)] = (
                 str(row.event_id),
@@ -697,10 +694,9 @@ def round_name(label: str, day: int) -> str:
 def exclude_finals(
     h2h_df: pd.DataFrame,
     calendar_dir: str = "../data",
-    seasons: tuple[int, ...] = tuple(SEASONS),
 ) -> pd.DataFrame:
     """Drop year-end finals rows (round-robin, 8 players, 2 matches a day)."""
-    events = _load_event_index(calendar_dir, seasons)
+    events = _load_event_index(calendar_dir)
     finals = {key for key, (_, kind) in events.items() if kind == FINALS_TYPE}
     if not finals:
         return h2h_df
@@ -717,7 +713,6 @@ def exclude_finals(
 def build_disaster_table(
     csv_path: str = "../data/h2h_records.csv",
     calendar_dir: str = "../data",
-    seasons: tuple[int, ...] = tuple(SEASONS),
 ) -> pd.DataFrame:
     """
     One row per (season, tour, tournament, week_start_date, player) 惨案: the
@@ -737,7 +732,7 @@ def build_disaster_table(
         .reset_index()
     )
 
-    events = _load_event_index(calendar_dir, seasons)
+    events = _load_event_index(calendar_dir)
 
     draw_cache: dict[tuple, list[dict]] = {}
     keep, opponents, rounds = [], [], []
@@ -785,13 +780,11 @@ def _level_label(event: tuple[str, str] | None, city: str, tour: str) -> str:
     return re.sub(r"^(ATP|WTA)", "", label.strip() or champion_type_label(city, tour))
 
 
-def build_win_counts(
-    calendar_dir: str = "../data", seasons: tuple[int, ...] = tuple(SEASONS)
-) -> pd.DataFrame:
+def build_win_counts(calendar_dir: str = "../data") -> pd.DataFrame:
     """Matches won per (season, tour, level, player) in the draw cache, finals excluded."""
     rows = []
     for (season, tour, city, _), event in _load_event_index(
-        calendar_dir, seasons
+        calendar_dir
     ).items():
         if event[1] == FINALS_TYPE:
             continue
@@ -809,7 +802,6 @@ def build_win_counts(
 
 def prepare_killer_boards(
     csv_path: str = "../data/h2h_records.csv",
-    current_season: int = 2026,
     calendar_dir: str = "../data",
 ) -> dict[str, dict]:
     """
@@ -821,7 +813,7 @@ def prepare_killer_boards(
     ``events``  (season, city, level, event_id), referenced by index
     ``players`` names, referenced by index
     ``records`` [loser, event, round, winner or -1, pickers sent home], costliest first
-    ``picks``   [player, 1 if current season, level, times picked]
+    ``picks``   [player, season, level, times picked]
     ``wins``    the same for matches won; only winners who sent a picker home
 
     杀手 = the picked player who lost, 杀人率 = sent home / picks.
@@ -833,7 +825,7 @@ def prepare_killer_boards(
         ["kills", "season", "day"], ascending=[False, False, True], kind="stable"
     )
     wins_all = build_win_counts(calendar_dir)
-    index = _load_event_index(calendar_dir, tuple(SEASONS))
+    index = _load_event_index(calendar_dir)
 
     boards: dict[str, dict] = {}
     for code, tour in (("MS", "ATP"), ("WS", "WTA")):
@@ -848,11 +840,10 @@ def prepare_killer_boards(
             return _level_label(event, city, code)
 
         def totals(df: pd.DataFrame, value: str) -> list[list]:
-            grouped = df.assign(current=(df["season"] == current_season).astype(int))
-            grouped = grouped.groupby(["player", "current", "level"])[value].sum()
+            grouped = df.groupby(["player", "season", "level"])[value].sum()
             return [
-                [player_id(name), int(current), level, int(n)]
-                for (name, current, level), n in grouped.items()
+                [player_id(name), int(season), level, int(n)]
+                for (name, season, level), n in grouped.items()
             ]
 
         records = []
@@ -883,7 +874,6 @@ def prepare_killer_boards(
             (wins_all["tour"] == code) & wins_all["player"].isin(nemeses)
         ]
         boards[tour] = {
-            "season": current_season,
             "records": records,
             "picks": totals(picks, "n"),
             "wins": totals(wins, "wins"),
@@ -911,7 +901,7 @@ def prepare_h2h_lookup(
     A user is out after a loss, so a whole event is one run. Rows without a
     tournament name repeat a named row and are dropped.
     """
-    index = _load_event_index(calendar_dir, tuple(SEASONS))
+    index = _load_event_index(calendar_dir)
     tours: dict[str, dict] = {}
     for code, tour in (("MS", "ATP"), ("WS", "WTA")):
         df = prepare_h2h_for_render(rank_dfs.get(tour), tour=code, csv_path=csv_path)
@@ -972,7 +962,7 @@ def prepare_h2h_lookup(
 if __name__ == "__main__":
     season_parts = []
     failed_parts = []
-    for y in SEASONS:
+    for y in range(FIRST_SEASON, datetime.now().year + 1):
         h2h_all, failed = build_season_h2h(y)
         season_parts.append(h2h_all)
         failed_parts.append(failed)

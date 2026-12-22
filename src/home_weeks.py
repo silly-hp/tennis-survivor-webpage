@@ -106,6 +106,12 @@ def resolve_tour_week(
             previous = last_events
             nxt_start, nxt = next_start, upcoming
             following = later
+    elif upcoming and _events_still_open(upcoming):
+        # First event of a season, open for picks before its Monday.
+        current_start, current = next_start or monday, upcoming
+        previous = []
+        nxt_start, nxt = later_start, later
+        following = after_later
     else:
         current_start, current = monday, []
         previous = []
@@ -125,6 +131,15 @@ def resolve_tour_week(
         "current_events": current,
         "next_events": nxt,
     }
+
+
+def _event_season(event: dict) -> int:
+    """Season of a calendar row; the week itself can start in December."""
+    for key in ("event_year", "year"):
+        value = event.get(key)
+        if value is not None and not pd.isna(value):
+            return int(value)
+    return int(pd.Timestamp(event["week_start_date"]).year)
 
 
 def _champions_for(
@@ -249,6 +264,7 @@ def _result_for_event(
     fetch_score: bool = True,
 ) -> dict[str, Any]:
     city = str(event.get("city") or "").strip()
+    season = season if season is not None else _event_season(event)
     ch = _champions_for(
         champions,
         tour_label,
@@ -446,7 +462,7 @@ def build_tour_week_cards(
         defending_top_names: list[str] = []
         defending_score = 0
         defending_level = ""
-        prev_year = int(pd.Timestamp(curr["week_start_date"]).year) - 1
+        prev_year = _event_season(curr) - 1
         last_rows = _event_rows(last_calendar, tour_flag)
         for corr_city in corr:
             dch = _champions_for(
@@ -476,7 +492,7 @@ def build_tour_week_cards(
             tour_label,
             city,
             week=curr.get("week_start_date"),
-            season=int(pd.Timestamp(curr["week_start_date"]).year),
+            season=_event_season(curr),
         )
         this = TourWeekCard(
             tour=tour_label,

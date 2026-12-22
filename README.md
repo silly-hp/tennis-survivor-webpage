@@ -47,6 +47,7 @@ frog_chen_web/
 │   ├── event_scores/                   # 各站得分缓存
 │   ├── event_draws/                    # 签表对阵缓存（克星/爆冷）
 │   ├── event_day_rounds/               # 选人日→轮次标签
+│   ├── year_end/                       # 联合年终定稿（需提交，供即时榜保留 52 周）
 │   ├── breakdown_*.js                      # 积分构成
 │   └── player_events.json              # 生涯统计缓存
 │
@@ -100,7 +101,7 @@ python main.py --stats-cache-only
 ## 配置（`config.yaml`）
 
 ```yaml
-year: 2026
+year: 2026           # 自动切换：新赛季首站开放选人或开赛当周
 theme: hard          # hard / clay / grass
 output_dir: ".."
 
@@ -124,7 +125,7 @@ h2h:
   update_hour: 23
 ```
 
-赛事 ID / 名称等可由 `write_config.py` 按日历自动发现更新。
+赛季切换规则见 `src/season.py`。赛事 ID / 名称等可由 `write_config.py` 按日历自动发现更新。
 
 ---
 
