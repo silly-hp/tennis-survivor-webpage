@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Union
 import yaml
 
+from court_theme import active_theme
 from survivor_html import apply_theme, render_champion_page
 
 logger = get_logger(__name__)
@@ -303,7 +304,7 @@ if __name__ == "__main__":
     #     build_winners_df(y)
     with open("../config.yaml") as f:
         cfg = yaml.safe_load(f)
-    apply_theme(cfg["theme"])
+    apply_theme(active_theme(cfg))
     # update_champion(event_id=cfg["wta"]["event"], season=cfg["year"], tour="WS")
     update_champion(event_id=cfg["atp"]["event"], season=cfg["year"], tour="MS")
 

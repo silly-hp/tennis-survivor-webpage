@@ -102,7 +102,8 @@ python main.py --stats-cache-only
 
 ```yaml
 year: 2026           # 自动切换：新赛季首站开放选人或开赛当周
-theme: hard          # hard / clay / grass
+theme: auto          # auto = 跟随当前赛事场地；也可固定为 hard / clay / grass
+theme_now: hard      # auto 当前采用的主题，自动写入
 output_dir: ".."
 
 atp:

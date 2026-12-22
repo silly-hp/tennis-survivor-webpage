@@ -13,6 +13,7 @@ from h2h import (
     prepare_killer_boards,
     update_h2h_csv_for_new_day,
 )
+from court_theme import AUTO, active_theme, resolve_theme
 from season import FIRST_SEASON, resolve_season
 from write_config import build_tour_config, ConfigManager, validate_event
 from logger import get_logger
@@ -1060,6 +1061,22 @@ _NO_EVENT = {
 }
 
 
+def refresh_theme(config_file: ConfigManager, calendar: pd.DataFrame) -> None:
+    """Follow the surface of the current events, unless the theme is fixed."""
+    saved = config_file.load()
+    if (saved.get("theme") or AUTO) != AUTO:
+        return
+    current = active_theme(saved)
+    try:
+        theme = resolve_theme(calendar, current)
+    except Exception:
+        logger.exception("Court theme refresh failed, keeping %s", current)
+        return
+    if theme != saved.get("theme_now"):
+        config_file.update({"theme_now": theme})
+        logger.info(f"Court theme {current} → {theme}")
+
+
 def refresh_event_config():
     config_file = ConfigManager(CONFIG_PATH)
     saved = config_file.load().get("year")
@@ -1080,6 +1097,7 @@ def refresh_event_config():
         on=["event_id", "event_tour"],
         suffixes=("", "_en"),
     )
+    refresh_theme(config_file, calendar)
     failed = []
     for tour in [("atp", "ms"), ("wta", "ws")]:
         try:
@@ -1112,7 +1130,7 @@ def run_player_stats(refresh: bool = True):
     cfg = _load_cfg()
     YEAR = cfg["year"]
     datetime_format = cfg["datetime_format"]
-    apply_theme(cfg["theme"])
+    apply_theme(active_theme(cfg))
     stats_cfg = cfg.get("player_stats") or {}
     if not stats_cfg.get("enabled", True):
         logger.info("player_stats disabled in config; skip")
@@ -1143,7 +1161,7 @@ def run_calendar_browser(refresh: bool = True, years: Optional[list] = None):
     cfg = _load_cfg()
     YEAR = cfg["year"]
     datetime_format = cfg["datetime_format"]
-    apply_theme(cfg["theme"])
+    apply_theme(active_theme(cfg))
     cal_cfg = cfg.get("calendar_browser") or {}
     if not cal_cfg.get("enabled", True):
         logger.info("calendar_browser disabled in config; skip")
@@ -1190,7 +1208,7 @@ def main(*, mode: str = "default"):
     global datetime_format
     YEAR = cfg["year"]
     datetime_format = cfg["datetime_format"]
-    apply_theme(cfg["theme"])
+    apply_theme(active_theme(cfg))
 
     atp_cfg = cfg["atp"]
     wta_cfg = cfg["wta"]
