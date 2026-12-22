@@ -230,6 +230,9 @@ body.dark [data-sf="g"]{--sf:#4ca86a;--sf-ink:#7acc90;}
 """
 
 
+SURFACE_THEME = {"h": "hard", "c": "clay", "g": "grass"}
+
+
 def surface_code(city: str, tour: str, year: int | str | None = None) -> str:
     """"h" / "c" / "g" for an event's court surface."""
     surface = classify_surface(city, year)

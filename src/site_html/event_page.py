@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 import pandas as pd
 
-from site_html.calendar_list import CSS_SURFACE, surface_code
+from site_html.calendar_list import CSS_SURFACE, SURFACE_THEME, surface_code
 from site_html import state
 from site_html.assets import write_page
 from site_html.common import _inner_page_shell
@@ -23,7 +23,6 @@ from points_calculation import ATP_YEAR_END_FINALS, WTA_YEAR_END_FINAL
 from site_html.types_meta import champion_type_label
 from themes import THEMES
 
-_SURFACE_THEME = {"h": "hard", "c": "clay", "g": "grass"}
 # Same series across years even when the city flips.
 _CANADA_SERIES = frozenset({"蒙特利尔", "多伦多"})
 _FINALS_TYPE = "年终总决赛"
@@ -291,7 +290,7 @@ def render_event_score_page(
     )
     # the whole page wears the event's court-surface theme, not the site-wide one
     site_vars = state.css_vars
-    state.set_css_vars(THEMES[_SURFACE_THEME[sf]])
+    state.set_css_vars(THEMES[SURFACE_THEME[sf]])
     try:
         html_str = _render_shell(
             city,

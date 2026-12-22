@@ -74,7 +74,7 @@ LEVEL_ORDER_WTA = ["大满贯", "年终总决赛", "W1000", "W500", "W250"]
 
 SURFACE_ORDER = ["硬地", "红土", "草地"]
 
-# Court surface by city / slam name (unknown → 硬地)
+# Court surface by city / slam name (unknown → 硬地, reported by court_theme)
 SURFACE_CLAY = {
     "法网",
     "蒙特卡洛",
@@ -97,6 +97,9 @@ SURFACE_CLAY = {
     "拉巴特",
     "波尔图",
     "帕尔马",
+    "休斯顿",
+    "布加勒斯特",
+    "帕勒莫",
 }
 SURFACE_GRASS = {
     "温网",
@@ -110,6 +113,14 @@ SURFACE_GRASS = {
     "马洛卡",
     "纽波特",
 }
+SURFACE_HARD = {
+    "上海", "东京", "九江", "克利夫兰", "利雅得", "北京", "华盛顿", "印第安维尔斯",
+    "多伦多", "多哈", "奥斯汀", "宁波", "巴塞尔", "巴黎", "布拉格", "布里斯班",
+    "斯德哥尔摩", "新加坡", "杭州", "梅里达", "武汉", "洛斯卡沃斯", "温斯顿塞勒姆",
+    "澳网", "瓜达拉哈拉", "美网", "蒙彼利埃", "蒙特利尔", "蒙特雷", "贝尔格莱德",
+    "辛辛那提", "达拉斯", "迈阿密", "迪拜", "都灵", "阿卡普尔科", "阿布扎比",
+    "阿德莱德", "阿拉木图", "雅典", "霍巴特", "首尔", "香港", "马赛", "鹿特丹",
+}
 
 
 def level_order(tour: str) -> list[str]:
@@ -119,10 +130,23 @@ def level_order(tour: str) -> list[str]:
     return list(LEVEL_ORDER_ATP)
 
 
-# (city, first year) → surface from that season on, ahead of the city sets above
+# (city, first year) → surface from that season on, ahead of the city sets above;
+# the latest entry that has started wins
 SURFACE_FROM_YEAR = {
     ("林茨", 2026): "红土",  # moved from indoor hard (Jan/Feb) to April clay
+    ("奥运会", 2024): "红土",  # Roland Garros
+    ("奥运会", 2028): "硬地",  # Los Angeles
 }
+
+
+def has_known_surface(city: str) -> bool:
+    name = str(city or "").strip()
+    return (
+        name in SURFACE_HARD
+        or name in SURFACE_CLAY
+        or name in SURFACE_GRASS
+        or any(name == c for c, _ in SURFACE_FROM_YEAR)
+    )
 
 
 def classify_surface(city: str, year: int | str | None = None) -> str:
@@ -131,9 +155,9 @@ def classify_surface(city: str, year: int | str | None = None) -> str:
         y = int(year or 0)
     except (TypeError, ValueError):
         y = 0
-    for (c, since), surface in SURFACE_FROM_YEAR.items():
-        if c == name and y >= since:
-            return surface
+    started = [(since, s) for (c, since), s in SURFACE_FROM_YEAR.items() if c == name and y >= since]
+    if started:
+        return max(started)[1]
     if name in SURFACE_GRASS:
         return "草地"
     if name in SURFACE_CLAY:
