@@ -183,23 +183,23 @@ _JS_BREAKDOWN = r"""
     });
   }
   function ownFinal(ev){
-    var id = String((ev && ev.event_id) || '');
-    return !!(ev && (ev.level==='年终总决赛' || ev.name==='都灵' || ev.name==='利雅得' || id==='30808' || id==='20605'));
+    return !!(ev && ev.level==='年终总决赛');
   }
-  function yearStation(points, name, eventId, expires, tour){
+  function yearStation(points, tour){
     points = points || 0;
     if (points<=0) return null;
+    var fin = (CFG.finals || {})[tour] || {};
     return {
-      name: name,
+      name: fin.name || '年终总决赛',
       tour: tour,
       points: points,
       level: '年终总决赛',
-      surface: '硬地',
+      surface: fin.surface || '硬地',
       round: YEAR_EXIT[points] || '',
-      expires: expires,
-      expires_month: '2027.11',
-      event_id: eventId,
-      year: 2026
+      expires: fin.expires || '',
+      expires_month: fin.expires_month || '',
+      event_id: fin.event_id || '',
+      year: fin.year || null
     };
   }
   function combinedPayload(){
@@ -215,8 +215,8 @@ _JS_BREAKDOWN = r"""
         events.push(copy);
       });
     });
-    var wtaEnd = yearStation(state.totals.wtaYear, '印第安维尔斯', '30808', '2027-11-22', 'WTA');
-    var atpEnd = yearStation(state.totals.atpYear, '都灵', '20605', '2027-11-29', 'ATP');
+    var wtaEnd = yearStation(state.totals.wtaYear, 'WTA');
+    var atpEnd = yearStation(state.totals.atpYear, 'ATP');
     if (wtaEnd) events.push(wtaEnd);
     if (atpEnd) events.push(atpEnd);
     events.sort(function(a, b){ return (b.points||0) - (a.points||0); });
@@ -687,7 +687,8 @@ def breakdown_modal_html() -> str:
 """
 
 
-def breakdown_boot_script(atp_url: str, wta_url: str) -> str:
+def breakdown_boot_script(atp_url: str, wta_url: str, finals: dict | None = None) -> str:
+    """``finals``: tour -> the final behind the WTA年终 / ATP年终 columns."""
     import json
 
     def _global_for(url: str) -> str:
@@ -708,6 +709,7 @@ def breakdown_boot_script(atp_url: str, wta_url: str) -> str:
         "wtaUrl": wta_url,
         "atpGlobal": _global_for(atp_url),
         "wtaGlobal": _global_for(wta_url),
+        "finals": finals or {},
         "echartsUrl": "assets/echarts.min.js",
         "echartsCdn": "https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js",
     }

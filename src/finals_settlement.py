@@ -15,18 +15,24 @@ import requests
 
 from draw_status import USER_AGENT, beijing_now, retirement_backup_allowed
 from logger import get_logger
-from points_calculation import calculate_points, parse_events
+from points_calculation import (
+    FINALS_SUFFIX,
+    calculate_points,
+    is_finals_name,
+    parse_events,
+)
 
 logger = get_logger(__name__)
 
-# Cities that are the finals and nothing else. 印第安维尔斯 is also the
-# March 1000 (WTA 30609 / ATP 20404), so the city alone is not a final.
-FINALS_ONLY_CITIES = frozenset({"都灵", "利雅得"})
-# 30808 stayed the WTA finals id when the city moved 利雅得 → 印第安维尔斯.
-WTA_FINALS_EVENT_IDS = frozenset({"30808"})
-ATP_FINALS_EVENT_IDS = frozenset({"20605"})
-# Points key for the 2026 WTA finals. Not 印第安维尔斯, so the March 1000 stays.
-WTA_FINALS_POINTS_NAME = "印第安维尔斯年终"
+FINALS_TYPE = "年终总决赛"
+# Event ids of the finals. They stay when the host city changes (30808 was
+# 利雅得, then 印第安维尔斯); any id a calendar types as 年终总决赛 is added.
+WTA_FINALS_EVENT_ID = "30808"
+ATP_FINALS_EVENT_ID = "20605"
+_finals_event_ids = {WTA_FINALS_EVENT_ID, ATP_FINALS_EVENT_ID}
+# (tour code, city) of the finals and of every other event in the calendars read.
+_finals_hosts: set[tuple[str, str]] = set()
+_regular_hosts: set[tuple[str, str]] = set()
 TOP_N = 8
 KNOCKOUT_FROM = 5
 
@@ -39,30 +45,46 @@ _RET_RE = re.compile(r"\bRet\.?\b|退赛", re.I)
 _WO_RE = re.compile(r"\bW\s*/\s*O\b|\bWO\b", re.I)
 
 
-def is_year_end_final(event_name: str | None = None, event_id: str | None = None) -> bool:
-    """True for the year-end finals, including 2026 WTA at Indian Wells.
+def register_finals(calendar: pd.DataFrame | None) -> None:
+    """Remember the events a survivor calendar lists as year-end finals."""
+    if calendar is None or not {"type", "event_id"} <= set(calendar.columns):
+        return
+    finals = calendar["type"] == FINALS_TYPE
+    ids = calendar.loc[finals, "event_id"].map(_as_key)
+    _finals_event_ids.update(eid for eid in ids if eid)
+    if {"tour", "city"} <= set(calendar.columns):
+        hosts = list(zip(calendar["tour"], calendar["city"].astype(str).str.strip()))
+        for host, final in zip(hosts, finals):
+            (_finals_hosts if final else _regular_hosts).add(host)
 
-    Event 30808 is the finals even though its city is 印第安维尔斯.
-    The March 1000 keeps that city and is not a final.
+
+def finals_only_hosts(tour: str) -> frozenset[str]:
+    """Cities that hold this tour's finals and no other event of the tour."""
+    return frozenset(city for code, city in _finals_hosts - _regular_hosts if code == tour)
+
+
+def finals_event_ids() -> frozenset[str]:
+    return frozenset(_finals_event_ids)
+
+
+def is_year_end_final(event_name: str | None = None, event_id: str | None = None) -> bool:
+    """True for the year-end finals, by event id or by a finals-only name.
+
+    A host city can also have a regular event (印第安维尔斯 in March), so the
+    city alone does not make a final.
     """
-    eid = str(event_id or "").strip()
-    if eid in WTA_FINALS_EVENT_IDS or eid in ATP_FINALS_EVENT_IDS:
-        return True
-    return str(event_name or "").strip() in FINALS_ONLY_CITIES
+    return _as_key(event_id) in _finals_event_ids or is_finals_name(event_name)
 
 
 def finals_score_name(event_name: str | None = None, event_id: str | None = None) -> str:
     """Name used in the points table for this event.
 
-    The 2026 WTA finals share a city with the March 1000. Their points use
-    a separate key so they do not replace that 1000.
+    Finals get their own key, so they never replace, or count as, a regular
+    event in the same city.
     """
     name = str(event_name or "").strip()
-    if (
-        str(event_id or "").strip() in WTA_FINALS_EVENT_IDS
-        and name == "印第安维尔斯"
-    ):
-        return WTA_FINALS_POINTS_NAME
+    if name and _as_key(event_id) in _finals_event_ids and not is_finals_name(name):
+        return name + FINALS_SUFFIX
     return name
 
 
@@ -97,8 +119,7 @@ def scoring_removed_names(
         skip = {n for n in (points, city) if n}
         return [n for n in names if n not in skip]
     if not city and not eid:
-        finals_keys = set(FINALS_ONLY_CITIES) | {WTA_FINALS_POINTS_NAME}
-        return [n for n in names if n not in finals_keys]
+        return [n for n in names if not is_finals_name(n)]
     return names
 
 
@@ -205,9 +226,9 @@ def eligible_user_ids(
         if not key:
             continue
         parsed = parse_events(details if isinstance(details, str) else "")
-        # Drop this finals only. 印第安维尔斯 is the March 1000 and stays.
+        # Drop this finals only. A regular event in the same city stays.
         strip = finals_score_name(event_name, event_id)
-        if strip and strip != "印第安维尔斯":
+        if is_finals_name(strip):
             parsed.pop(strip, None)
         points = int(calculate_points(parsed, tour=tour)["total_points"])
         scored.append((key, points))

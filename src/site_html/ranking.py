@@ -138,6 +138,7 @@ def render_ranking_page(
     enable_breakdown: bool = False,
     breakdown_atp_url: str = "data/breakdown_live_atp.js",
     breakdown_wta_url: str = "data/breakdown_live_wta.js",
+    breakdown_finals: Optional[dict] = None,
     expired_label: Optional[str] = None,
     table_data: bool = True,
     history: Optional[list[dict]] = None,
@@ -374,7 +375,7 @@ def render_ranking_page(
 
     bd_modal = breakdown_modal_html() if enable_breakdown else ""
     bd_boot = (
-        breakdown_boot_script(breakdown_atp_url, breakdown_wta_url)
+        breakdown_boot_script(breakdown_atp_url, breakdown_wta_url, breakdown_finals)
         if enable_breakdown
         else ""
     )

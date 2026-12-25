@@ -5,7 +5,14 @@ import json
 from pathlib import Path
 from geopy.geocoders import Nominatim
 import html as html_lib
+from finals_settlement import (
+    finals_event_ids,
+    finals_only_hosts,
+    finals_score_name,
+    register_finals,
+)
 from logger import get_logger
+from points_calculation import FINALS_SUFFIX, is_finals_name
 from season import season_day
 import pandas as pd
 import re
@@ -35,31 +42,53 @@ USER_AGENT = (
     "Chrome/122.0.0.0 Safari/537.36"
 )
 
-# 2026 WTA 年终总决赛在印第安维尔斯举行，丘网排名明细里仍记作【印第安维尔斯】，
-# 和 3 月的 1000 赛重名。按城市名解析会合并成一站，总决赛分数被算两次。
-WTA_2026_FINALS_SCORES = (
-    Path(__file__).resolve().parents[1] / "data/event_scores/WS_30808_2026.json"
-)
+_SCORES_DIR = Path(__file__).resolve().parents[1] / "data/event_scores"
+_LEADING_EVENT = re.compile(r"^【([^】(]+)(?:\((\d+)\))?】")
 
 
-def _load_finals_entrants(path: Path = WTA_2026_FINALS_SCORES) -> set[str]:
-    try:
-        rows = json.loads(path.read_text(encoding="utf-8"))["rows"]
-    except (OSError, ValueError, KeyError):
-        logger.warning(f"WTA finals score cache unreadable: {path}")
-        return set()
-    return {str(row.get("user_id")) for row in rows}
+def _finals_scores(tour: str, scores_dir: Path = _SCORES_DIR) -> list[tuple[str, dict[str, int]]]:
+    """``(points key, {user id: score})`` of the last two finals, newest first."""
+    found = []
+    for event_id in finals_event_ids():
+        for path in scores_dir.glob(f"{tour}_{event_id}_*.json"):
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                scores = {str(r.get("user_id")): int(r.get("score") or 0) for r in payload["rows"]}
+                key = finals_score_name(payload["city"], event_id)
+                found.append((int(payload["year"]), key, scores))
+            except (OSError, ValueError, KeyError, TypeError) as err:
+                logger.warning(f"finals score cache unreadable: {path}: {err}")
+    found.sort(key=lambda item: item[0], reverse=True)
+    return [(key, scores) for _year, key, scores in found[:2]]
 
 
-def label_wta_finals(details_text: str, user_id, entrants: set[str]) -> str:
-    """Rename the finals entry to 印第安维尔斯年终.
+def label_finals(
+    details_text: str,
+    user_id,
+    finals: list[tuple[str, dict[str, int]]],
+    finals_only: frozenset[str] = frozenset(),
+) -> str:
+    """Rename the finals entry of a ranking detail to its points key.
 
-    The source lists the year-end final first, ahead of the slams, so only a
-    leading 印第安维尔斯 from someone who played the final is renamed.
+    丘网 lists the finals under the bare host city, which can also hold a
+    regular event (印第安维尔斯 in 2026). It puts the finals first, ahead of the
+    slams, so a leading host city is renamed when the user played that final
+    and either the points match or the city is listed a second time. A city in
+    ``finals_only`` has no regular event and needs no such check.
     """
-    city = "【印第安维尔斯("
-    if str(user_id) in entrants and str(details_text).startswith(city):
-        return "【印第安维尔斯年终(" + details_text[len(city) :]
+    text = str(details_text)
+    lead = _LEADING_EVENT.match(text)
+    if not lead:
+        return details_text
+    city, points = lead.group(1).strip(), int(lead.group(2) or 0)
+    rest = text[lead.end() :]
+    if city in finals_only and not is_finals_name(city):
+        return f"【{city}{FINALS_SUFFIX}({points})】{rest}"
+    for key, scores in finals:
+        if key.removesuffix(FINALS_SUFFIX) != city or str(user_id) not in scores:
+            continue
+        if scores[str(user_id)] == points or re.search(rf"【{re.escape(city)}[】(]", rest):
+            return f"【{key}({points})】{rest}"
     return details_text
 
 
@@ -341,10 +370,10 @@ def fetch_table(option: str, page_size: int = 10000, **kwargs):
         df["username"] = df["username_raw"].map(_strip_html)
     if "details" in df.columns:
         df["details_text"] = df["details"].map(_strip_html)
-        if tour == "WS" and option in {"rank", "race"}:
-            entrants = _load_finals_entrants()
+        if option in {"rank", "race"}:
+            finals, finals_only = _finals_scores(tour), finals_only_hosts(tour)
             df["details_text"] = [
-                label_wta_finals(text, uid, entrants)
+                label_finals(text, uid, finals, finals_only)
                 for text, uid in zip(df["details_text"], df["user_id"])
             ]
     if "players" in df.columns:
@@ -702,6 +731,7 @@ def fetch_survivor_calendar_event_df(
         "parse_warnings": sorted(set(parse_warnings)),
     }
 
+    register_finals(df)
     return df, meta
 
 

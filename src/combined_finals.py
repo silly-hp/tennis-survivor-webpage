@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from finals_settlement import (
+    ATP_FINALS_EVENT_ID,
+    WTA_FINALS_EVENT_ID,
     _as_key,
     complete_day_results,
     day_matches_finished,
@@ -29,9 +31,8 @@ from live_ranking import remove_current_tournament
 from live_settlement import settle_tour_scores, submission_to_detail_rows
 from logger import get_logger
 from points_calculation import (
-    ATP_YEAR_END_FINALS,
-    WTA_YEAR_END_FINAL,
     calculate_points,
+    is_finals_name,
     parse_events,
 )
 
@@ -40,12 +41,8 @@ logger = get_logger(__name__)
 # Surviving day 1..6. The site shows these numbers; the combined board
 # counts half of each rung.
 RAW_LADDER = (150, 300, 450, 600, 1000, 1500)
-WTA_FINALS_EVENT_ID = "30808"
-ATP_FINALS_EVENT_ID = "20605"
-YEAR_END_NAMES = {
-    "WTA": tuple(WTA_YEAR_END_FINAL),
-    "ATP": tuple(ATP_YEAR_END_FINALS),
-}
+TOUR_CODES = {"WTA": "WS", "ATP": "MS"}
+DEFAULT_FINALS_IDS = {"WTA": WTA_FINALS_EVENT_ID, "ATP": ATP_FINALS_EVENT_ID}
 
 
 @dataclass
@@ -59,6 +56,8 @@ class YearEndResult:
     names: dict[str, str] = field(default_factory=dict)
     participated: set[str] = field(default_factory=set)
     locked: bool = False
+    # tour -> name / event_id / year / expires… of the final behind the points
+    events: dict[str, dict] = field(default_factory=dict)
 
     def counted(self, uid: str, roster: set[str] | None) -> tuple[int, int]:
         key = _as_key(uid)
@@ -137,6 +136,10 @@ def _submitted_mask(frame: pd.DataFrame) -> pd.Series:
     return frame["存活天数"].notna()
 
 
+def _without_finals(parsed: dict[str, int], tour: str) -> dict[str, int]:
+    return {name: points for name, points in parsed.items() if not is_finals_name(name, tour)}
+
+
 def _recompute_total(
     details_text: object,
     tour: str,
@@ -150,8 +153,7 @@ def _recompute_total(
     parsed = parse_events(details_text if isinstance(details_text, str) else "")
     for name in removed_names:
         parsed, _removed = remove_current_tournament(parsed, name)
-    for name in YEAR_END_NAMES.get(tour, ()):
-        parsed.pop(name, None)
+    parsed = _without_finals(parsed, tour)
     if submitted and current_name and not current_is_finals:
         parsed[current_name] = int(week_score or 0)
     return int(calculate_points(parsed, tour=tour)["total_points"])
@@ -238,9 +240,9 @@ def strip_individual_finals(
                 continue
             parsed = parse_events(details.get(key, ""))
             full = int(calculate_points(parsed, tour=tour)["total_points"])
-            for name in YEAR_END_NAMES.get(tour, ()):
-                parsed.pop(name, None)
-            stripped = int(calculate_points(parsed, tour=tour)["total_points"])
+            stripped = int(
+                calculate_points(_without_finals(parsed, tour), tour=tour)["total_points"]
+            )
             base.append(max(0, int(published) - (full - stripped)))
         out["当前积分"] = base
     if current_is_finals and "本站得分" in out.columns:
@@ -386,13 +388,11 @@ def score_finals_event(
     return halves, statuses, _day1_users(submissions), settled, names
 
 
-def load_year_end(year: int) -> YearEndResult:
+def load_year_end(year: int, event_ids: dict[str, str] | None = None) -> YearEndResult:
     """Fetch both finals and score them. ATP day 1 decides the lock."""
     result = YearEndResult()
-    specs = (
-        ("WTA", "WS", WTA_FINALS_EVENT_ID),
-        ("ATP", "MS", ATP_FINALS_EVENT_ID),
-    )
+    ids = event_ids or DEFAULT_FINALS_IDS
+    specs = [(tour, code, ids[tour]) for tour, code in TOUR_CODES.items() if tour in ids]
     day1: dict[str, set[str]] = {}
     atp_settled = False
     for tour, code, event_id in specs:

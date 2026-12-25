@@ -16,7 +16,6 @@ sys.path.insert(0, str(ROOT / "src"))
 import points_calculation as pc  # noqa: E402
 
 SEASONS = ("2025", "2026")
-FINALS = pc.WTA_YEAR_END_FINAL | pc.ATP_YEAR_END_FINALS
 
 
 def load(path):
@@ -57,7 +56,7 @@ def main():
             print("缺少得分缓存，跳过", key, info["name"])
             continue
         losses = {}
-        if draw_file.exists() and info["name"] not in FINALS:
+        if draw_file.exists() and not pc.is_finals_name(info["name"]):
             for m in load(draw_file)["matches"]:
                 if m.get("loser") and m.get("winner"):
                     losses[pid(m["loser"])] = pid(m["winner"])
@@ -68,7 +67,7 @@ def main():
                 tour.upper(),
                 info["name"],
                 len(info["day_points"]),
-                int(info["name"] in FINALS),
+                int(pc.is_finals_name(info["name"])),
                 losses,
             ]
         )

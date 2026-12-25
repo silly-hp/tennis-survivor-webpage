@@ -7,11 +7,10 @@ import pandas as pd
 
 from points_calculation import (
     ATP_MANDATORY,
-    ATP_YEAR_END_FINALS,
     GRAND_SLAMS,
     WTA1000_COMBINED,
     WTA1000_NON_COMBINED,
-    WTA_YEAR_END_FINAL,
+    is_finals_name,
 )
 
 # Common ATP 500 hosts (non-exhaustive; unknown non-1000 → M250)
@@ -115,7 +114,7 @@ SURFACE_GRASS = {
 }
 SURFACE_HARD = {
     "上海", "东京", "九江", "克利夫兰", "利雅得", "北京", "华盛顿", "印第安维尔斯",
-    "多伦多", "多哈", "奥斯汀", "宁波", "巴塞尔", "巴黎", "布拉格", "布里斯班",
+    "多伦多", "多哈", "夏洛特", "奥斯汀", "宁波", "巴塞尔", "巴黎", "布拉格", "布里斯班",
     "斯德哥尔摩", "新加坡", "杭州", "梅里达", "武汉", "洛斯卡沃斯", "温斯顿塞勒姆",
     "澳网", "瓜达拉哈拉", "美网", "蒙彼利埃", "蒙特利尔", "蒙特雷", "贝尔格莱德",
     "辛辛那提", "达拉斯", "迈阿密", "迪拜", "都灵", "阿卡普尔科", "阿布扎比",
@@ -181,13 +180,13 @@ def classify_level(city: str, tour: str, *, level_hint: str = "") -> str:
     if name == "奥运会":
         return "奥运会"
     if t in {"WS", "WTA"}:
-        if name in WTA1000_COMBINED or name in WTA1000_NON_COMBINED or name in WTA_YEAR_END_FINAL:
+        if name in WTA1000_COMBINED or name in WTA1000_NON_COMBINED or is_finals_name(name, "WTA"):
             return "W1000"
         if name in WTA_500:
             return "W500"
         return "W250"
     # ATP / MS
-    if name in ATP_MANDATORY or name in ATP_YEAR_END_FINALS:
+    if name in ATP_MANDATORY or is_finals_name(name, "ATP"):
         return "M1000"
     if name in ATP_500:
         return "M500"

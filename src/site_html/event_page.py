@@ -19,7 +19,7 @@ from site_html.rank_ui import (
     help_button_html,
     help_modal_html,
 )
-from points_calculation import ATP_YEAR_END_FINALS, WTA_YEAR_END_FINAL
+from points_calculation import is_finals_name
 from site_html.types_meta import champion_type_label
 from themes import THEMES
 
@@ -161,11 +161,7 @@ def event_year_series_key(
     typ = str(type_label or "").strip() or champion_type_label(name, tour_key)
     if name in _CANADA_SERIES:
         return f"{tour_key}|canada"
-    if (
-        typ == _FINALS_TYPE
-        or name in ATP_YEAR_END_FINALS
-        or name in WTA_YEAR_END_FINAL
-    ):
+    if typ == _FINALS_TYPE or is_finals_name(name, tour_key):
         return f"{tour_key}|finals"
     return f"{tour_key}|{name}"
 

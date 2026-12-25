@@ -213,13 +213,14 @@ def _finals_data(tmp_path, *calendars):
 
 def test_finals_are_saved_once_settled_then_read_back(tmp_path, monkeypatch):
     _finals_data(tmp_path, (2026, [TURIN, IW_FINALS]))
-    monkeypatch.setattr(year_end, "load_year_end", lambda _season: RESULT)
+    monkeypatch.setattr(year_end, "load_year_end", lambda *_a: RESULT)
     _, roster = year_end.season_year_end(2026, lambda _r: [("1", 9000, "甲")], tmp_path)
     assert roster == {"1"}
     saved = json.loads((tmp_path / "year_end" / "2026.json").read_text(encoding="utf-8"))
     assert saved["field"]["1"]["WTA"] == 500 and "9" not in saved["field"]
+    assert saved["events"]["WTA"]["expires"] == "2027-11-22"
     # The champion ranking has been reset since: the saved field still stands.
-    monkeypatch.setattr(year_end, "load_year_end", lambda _season: pytest.fail("refetched"))
+    monkeypatch.setattr(year_end, "load_year_end", lambda *_a: pytest.fail("refetched"))
     result, roster = year_end.season_year_end(2026, lambda _r: [], tmp_path)
     assert roster == {"1"} and result.atp_half == {"1": 75}
 
@@ -237,9 +238,9 @@ def test_finals_are_saved_once_settled_then_read_back(tmp_path, monkeypatch):
 def test_live_board_keeps_finals_for_52_weeks(tmp_path, monkeypatch, today, finals_2027, wta, atp):
     listed = [(2027, t, "x", i, w, "my", "年终总决赛") for t, i, w in finals_2027]
     _finals_data(tmp_path, (2026, [TURIN, IW_FINALS]), (2027, [HK, *listed]))
-    monkeypatch.setattr(year_end, "load_year_end", lambda _season: RESULT)
+    monkeypatch.setattr(year_end, "load_year_end", lambda *_a: RESULT)
     year_end.season_year_end(2026, lambda _r: [("1", 9000, "甲")], tmp_path)
-    monkeypatch.setattr(year_end, "load_year_end", lambda _season: YearEndResult())
+    monkeypatch.setattr(year_end, "load_year_end", lambda *_a: YearEndResult())
 
     current, roster = year_end.season_year_end(2027, lambda _r: [], tmp_path)
     assert roster is None and not current.wta_half  # champion board starts clean

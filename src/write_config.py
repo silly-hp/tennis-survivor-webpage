@@ -10,7 +10,7 @@ from bye import get_draw_info
 from logger import get_logger
 from pathlib import Path
 from parser import get_coordinates, fetch_event_detail, fetch_survivor_calendar_event_df
-from finals_settlement import scoring_removed_value
+from finals_settlement import finals_score_name, scoring_removed_value
 from points_calculation import (
     ATP_MANDATORY,
     GRAND_SLAMS,
@@ -339,12 +339,15 @@ def find_corresponding_week_events(
     this_calendar: Optional[pd.DataFrame] = None,
     this_city: Optional[str] = None,
     max_day_delta: int = 10,
+    points_names: bool = False,
 ) -> list[str]:
     """
     Map this year's event week to last year's same slot (−52 weeks).
 
     ``this_event_id`` / ``this_calendar`` are accepted for call-site compatibility
     but unused: rolling weeks are dated off ``this_week_start`` only.
+    ``points_names`` returns points-table keys, so last year's finals do not
+    stand for the regular event in the same city.
     """
     del this_event_id, this_calendar  # API compat; rolling uses week date only
     this_week_start = pd.Timestamp(this_week_start).normalize()
@@ -368,9 +371,10 @@ def find_corresponding_week_events(
         return []
     min_delta = int(hit.iloc[0]["_delta"])
     names: list[str] = []
-    for name in (
-        hit.loc[hit["_delta"] == min_delta, "city"].astype(str).str.strip().tolist()
-    ):
+    for _, row in hit.loc[hit["_delta"] == min_delta].iterrows():
+        name = str(row["city"]).strip()
+        if points_names:
+            name = finals_score_name(name, row.get("event_id"))
         if name and name not in names:
             names.append(name)
     logger.info(
@@ -409,6 +413,7 @@ def _resolve_removed_names(
         event_dict["week_start_date"],
         this_event_id=current_id,
         this_city=event_dict.get("city"),
+        points_names=True,
     )
 
 

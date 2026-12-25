@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
+from points_calculation import is_finals_name
+
 SLAMS = ["澳网", "法网", "温网", "美网"]
 WTA_FORCED = [
     "印第安维尔斯",
@@ -30,9 +32,8 @@ ATP_FORCED = [
     "巴黎",
 ]
 ATP_UNCOMBINED = ["蒙特卡洛"]
-# Olympics is bonus, like the year-end final: always counted, no slot.
-ATP_FINALS = ["都灵", "奥运会"]
-WTA_FINALS = ["利雅得", "印第安维尔斯年终", "奥运会"]
+# Bonus events: always counted, no slot. Year-end finals are recognised by name.
+BONUS = ["奥运会"]
 
 YEAR_TAIL = re.compile(r"^(.*)((?:19|20)\d{2})$")
 
@@ -56,7 +57,7 @@ class TourRules:
                 tennis_type="wta",
                 forced=list(WTA_FORCED),
                 uncombined=list(WTA_UNCOMBINED),
-                finals=list(WTA_FINALS),
+                finals=list(BONUS),
                 forced_keep=6,
                 uncombined_keep=1,
                 other_keep=7,
@@ -66,7 +67,7 @@ class TourRules:
                 tennis_type="atp",
                 forced=list(ATP_FORCED),
                 uncombined=list(ATP_UNCOMBINED),
-                finals=list(ATP_FINALS),
+                finals=list(BONUS),
                 forced_keep=5,
                 uncombined_keep=0,
                 other_keep=9,
@@ -88,7 +89,7 @@ def _event_bucket(name: str, rules: TourRules) -> str:
     base = base_event_name(name)
     if name in rules.slams or base in rules.slams:
         return "slam"
-    if name in rules.finals or base in rules.finals:
+    if base in rules.finals or is_finals_name(base, rules.tennis_type):
         return "finals"
     if name in rules.forced or base in rules.forced:
         return "forced"
@@ -113,7 +114,7 @@ def _select_keep(
     scores = pd.to_numeric(row[available], errors="coerce").fillna(0)
 
     slams = set(_matching_columns(rules.slams, available))
-    finals = set(_matching_columns(rules.finals, available))
+    finals = {col for col in available if _event_bucket(col, rules) == "finals"}
     forced = _matching_columns(rules.forced, available)
     kept_forced: set[str] = set()
     if forced and rules.forced_keep:

@@ -484,6 +484,7 @@ def update_combined_pages(
         atp_year=year,
         wta_year=year,
     )
+    year_end = rolling = YearEndResult()
     if year:
 
         def entries(result) -> list[tuple[str, int, str]]:
@@ -501,7 +502,7 @@ def update_combined_pages(
         if roster is None:
             logger.info("联合年终名单未定，先给所有选人记分")
         else:
-            logger.info(f"都灵首日已结算，联合年终名单 {len(roster)} 人")
+            logger.info(f"ATP 年终首日已结算，联合年终名单 {len(roster)} 人")
         # Champion board: this season's finals. Live board: rolling 52 weeks.
         rolling = rolling_year_end(int(year), year_end, roster, data_dir)
         instant = _status_by_year_end(
@@ -520,6 +521,7 @@ def update_combined_pages(
             "combined_instant_ranking.html",
             "data/breakdown_live_atp.js",
             "data/breakdown_live_wta.js",
+            rolling.events,
         ),
         (
             race,
@@ -529,9 +531,10 @@ def update_combined_pages(
             "combined_ranking.html",
             "data/breakdown_race_atp.js",
             "data/breakdown_race_wta.js",
+            year_end.events,
         ),
     ]
-    for df, title, eyebrow, tags, filename, atp_url, wta_url in specs:
+    for df, title, eyebrow, tags, filename, atp_url, wta_url, finals in specs:
         out = output_dir / filename
         render_ranking_page(
             df=df,
@@ -547,6 +550,7 @@ def update_combined_pages(
             enable_breakdown=True,
             breakdown_atp_url=atp_url,
             breakdown_wta_url=wta_url,
+            breakdown_finals=finals,
             output_path=str(out),
         )
         written.append(out)
