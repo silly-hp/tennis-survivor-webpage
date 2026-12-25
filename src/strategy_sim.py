@@ -25,9 +25,7 @@ from finals_settlement import finals_score_name, is_year_end_final
 from live_settlement import day1_out_points
 from logger import get_logger
 from points_calculation import (
-    ATP_YEAR_END_FINALS,
     GRAND_SLAMS,
-    WTA_YEAR_END_FINAL,
     calculate_points,
 )
 
@@ -64,7 +62,6 @@ MAIN_ROUNDS = {
     "The Final",
     "Round Robin",
 }
-SKIP_CITIES = set(ATP_YEAR_END_FINALS) | set(WTA_YEAR_END_FINAL)
 STRATEGIES = (
     ("rank", "排名最高"),
     ("favorite", "最被看好"),
@@ -1647,10 +1644,7 @@ def run_strategy_sim() -> dict[str, Any]:
                 ]
                 for picks in ballots
             ]
-            year_end = (
-                is_year_end_final(city, event["event_id"])
-                or city in SKIP_CITIES
-            )
+            year_end = is_year_end_final(city, event["event_id"])
             schedule = load_pick_schedule(event["code"], event["event_id"], event["year"])
             pick_dates = [
                 played for item in schedule if (played := _as_date(item.get("date")))

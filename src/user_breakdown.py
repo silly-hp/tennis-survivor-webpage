@@ -19,9 +19,9 @@ from live_ranking import add_new_tournament, remove_current_tournament
 from live_settlement import _as_key
 from logger import get_logger
 from points_calculation import (
-    ATP_YEAR_END_FINALS,
-    WTA_YEAR_END_FINAL,
+    FINALS_SUFFIX,
     calculate_points,
+    is_finals_name,
     parse_events,
 )
 from site_html.types_meta import level_from_champion_type
@@ -41,6 +41,13 @@ CALENDAR_DIR = Path("../data")
 SCORE_CACHE_DIR = Path("../data/event_scores")
 ROUND_CACHE_DIR = Path("../data/event_day_rounds")
 OUT_DIR = Path("../data")
+
+
+def _calendar_years(calendar_dir: Path) -> list[int]:
+    return sorted(
+        int(path.stem.rpartition("_")[2])
+        for path in Path(calendar_dir).glob("calendar_[0-9][0-9][0-9][0-9].json")
+    )
 
 
 def _load_calendars(
@@ -92,8 +99,8 @@ def _load_calendars(
 def _chart_key(city: str, event_id: object) -> str:
     """Points-table name for one calendar row.
 
-    March 印第安维尔斯 is the 1000. The November finals share that city, so
-    their points use 印第安维尔斯年终 and must not replace the 1000.
+    The finals can share a city with a regular event (印第安维尔斯 in 2026), so
+    their points use a 年终 key and must not replace that event.
     """
     name = str(city or "").strip()
     return finals_score_name(name, str(event_id or "").strip())
@@ -428,9 +435,7 @@ def build_tour_breakdown(
         logger.warning(f"breakdown skip {tour}: missing user_id/details")
         return {}
 
-    cal = calendar if calendar is not None else _load_calendars(
-        list(range(2024, 2028))
-    )
+    cal = calendar if calendar is not None else _load_calendars(_calendar_years(CALENDAR_DIR))
     meta = _calendar_lookup(cal, tour)
     day_index = _build_day_index(Path(score_dir), cal, tour)
     round_index = _build_round_index(
@@ -439,14 +444,15 @@ def build_tour_breakdown(
     order = level_order(tour)
     tour_u = "MS" if str(tour).upper() in {"MS", "ATP"} else "WS"
     points_tour = "ATP" if tour_u == "MS" else "WTA"
-    # The rank page files the November finals under the city 印第安维尔斯,
-    # which overwrites the March 1000. Put that score back from the 1000's
-    # own score page; the finals stay on 印第安维尔斯年终.
-    march_points: dict[str, int] = {}
-    if new_tournament_name == "印第安维尔斯年终":
-        march = meta.get("印第安维尔斯") or {}
-        march_points = _event_points(
-            Path(score_dir), tour_u, march.get("event_id"), march.get("year")
+    # The rank page files the finals under the host city, which overwrites a
+    # regular event there (印第安维尔斯 in 2026). Put that score back from the
+    # event's own score page; the finals stay on their 年终 key.
+    regular_points: dict[str, int] = {}
+    finals_city = str(new_tournament_name or "").removesuffix(FINALS_SUFFIX)
+    if finals_city != new_tournament_name and finals_city in meta:
+        regular = meta[finals_city]
+        regular_points = _event_points(
+            Path(score_dir), tour_u, regular.get("event_id"), regular.get("year")
         )
 
     users: dict[str, dict[str, Any]] = {}
@@ -464,18 +470,18 @@ def build_tour_breakdown(
         finals_pts = (
             event_score_by_uid.get(uid) if event_score_by_uid else None
         )
-        # Rank details either overwrite the March 1000 with the finals score
-        # or drop that city. Put the March score page back; leave any other
-        # value, which is the 1000 itself.
-        current = composed.get("印第安维尔斯")
+        # Rank details either overwrite the regular event with the finals score
+        # or drop that city. Put its score page back; leave any other value,
+        # which is the regular event itself.
+        current = composed.get(finals_city)
         if (
-            march_points
+            regular_points
             and finals_pts is not None
-            and uid in march_points
+            and uid in regular_points
             and (current is None or current == int(finals_pts))
         ):
             composed = dict(composed)
-            composed["印第安维尔斯"] = int(march_points[uid])
+            composed[finals_city] = int(regular_points[uid])
         if not composed:
             continue
         result = calculate_points(composed, tour=points_tour)
@@ -488,8 +494,8 @@ def build_tour_breakdown(
             if points <= 0:
                 continue
             info = meta.get(name) or {}
-            display = "印第安维尔斯" if name == "印第安维尔斯年终" else name
-            if name in WTA_YEAR_END_FINAL or name in ATP_YEAR_END_FINALS:
+            display = name.removesuffix(FINALS_SUFFIX)
+            if is_finals_name(name, points_tour):
                 level = "年终总决赛"
             else:
                 level = info.get("level") or classify_level(name, tour_u)
@@ -553,7 +559,7 @@ def write_breakdown_bundle(
     """Write live + race breakdown data (.js wrappers) for ATP/WTA."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    years = years or list(range(2024, 2028))
+    years = years or _calendar_years(Path(calendar_dir))
     calendar = _load_calendars(years, Path(calendar_dir))
     rounds_dir = Path(round_cache_dir) if round_cache_dir else (
         output_dir / "event_day_rounds"

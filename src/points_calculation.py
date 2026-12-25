@@ -19,9 +19,11 @@ WTA1000_COMBINED = {
     "北京",
 }
 WTA1000_NON_COMBINED = {"多哈", "迪拜", "武汉"}
-# 印第安维尔斯年终 is the 2026 WTA finals (event 30808). The March 1000
-# stays 印第安维尔斯 and is not in this set.
-WTA_YEAR_END_FINAL = {"利雅得", "印第安维尔斯年终"}
+# Points key of the year-end finals: these host cities stand for the finals on
+# their own; any other host gets the suffix, as in 印第安维尔斯年终 (the 2026 WTA
+# finals), so a regular event in the same city keeps its own key.
+FINALS_ONLY_CITIES = {"WTA": frozenset({"利雅得"}), "ATP": frozenset({"都灵"})}
+FINALS_SUFFIX = "年终"
 
 ATP_MANDATORY = {
     "印第安维尔斯",
@@ -34,19 +36,26 @@ ATP_MANDATORY = {
     "上海",
     "巴黎",
 }
-ATP_YEAR_END_FINALS = {"都灵"}
 # Olympics score on top of the 18, same as the year-end final.
 OLYMPICS = {"奥运会"}
 
-WTA_SPECIALS = (
-    GRAND_SLAMS | WTA1000_COMBINED | WTA1000_NON_COMBINED | WTA_YEAR_END_FINAL
-)
-ATP_SPECIALS = GRAND_SLAMS | ATP_MANDATORY | ATP_YEAR_END_FINALS
+WTA_SPECIALS = GRAND_SLAMS | WTA1000_COMBINED | WTA1000_NON_COMBINED
+ATP_SPECIALS = GRAND_SLAMS | ATP_MANDATORY
 
 MAX_TOURNAMENTS = 18
 MIN_COMBINED = 6
 MIN_NON_COMBINED = 1
 MIN_MANDATORY = 5  # ATP
+
+
+def is_finals_name(name: object, tour: str | None = None) -> bool:
+    """True when a points key is a year-end final; no ``tour`` = either one."""
+    text = str(name or "").strip()
+    if len(text) > len(FINALS_SUFFIX) and text.endswith(FINALS_SUFFIX):
+        return True
+    if tour is None:
+        return any(text in cities for cities in FINALS_ONLY_CITIES.values())
+    return text in FINALS_ONLY_CITIES["ATP" if tour.upper() in {"ATP", "MS"} else "WTA"]
 
 
 def _split_zeros_nonzeros(values: list[int]) -> tuple[list[int], list[int]]:
@@ -152,7 +161,7 @@ def _calculate_points_wta(tournament_scores: dict):
     """
     # Step 1: Year-end Final (bonus on top of 18, never part of the 18)
     year_end_results = {
-        k: v for k, v in tournament_scores.items() if k in WTA_YEAR_END_FINAL
+        k: v for k, v in tournament_scores.items() if is_finals_name(k, "WTA")
     }
     year_end_points = sum(year_end_results.values())
     olympic_results = {
@@ -202,7 +211,11 @@ def _calculate_points_wta(tournament_scores: dict):
         opt_nc_named.items()
     )
     for name, pts in tournament_scores.items():
-        if name not in WTA_SPECIALS and name not in OLYMPICS:
+        if (
+            name not in WTA_SPECIALS
+            and name not in OLYMPICS
+            and not is_finals_name(name, "WTA")
+        ):
             optional_pool.append((name, pts))
     optional_pool.sort(key=lambda x: (-x[1], x[0]))
     best_others_named = dict(optional_pool[:remaining_slots])
@@ -280,7 +293,7 @@ def _calculate_points_atp(tournament_scores: dict):
     """
     # Step 1: Year-end Final (bonus, not part of the 18)
     year_end_results = {
-        k: v for k, v in tournament_scores.items() if k in ATP_YEAR_END_FINALS
+        k: v for k, v in tournament_scores.items() if is_finals_name(k, "ATP")
     }
     year_end_points = sum(year_end_results.values())
     olympic_results = {
@@ -310,7 +323,11 @@ def _calculate_points_atp(tournament_scores: dict):
 
     optional_pool: list[tuple[str, int]] = list(opt_mandatory_named.items())
     for name, pts in tournament_scores.items():
-        if name not in ATP_SPECIALS and name not in OLYMPICS:
+        if (
+            name not in ATP_SPECIALS
+            and name not in OLYMPICS
+            and not is_finals_name(name, "ATP")
+        ):
             optional_pool.append((name, pts))
     optional_pool.sort(key=lambda x: (-x[1], x[0]))
     best_others_named = dict(optional_pool[:remaining_slots])
@@ -421,8 +438,7 @@ def _bonus_event(name: str) -> bool:
     """Slams, the year-end final, and the Olympics always count."""
     return (
         name in GRAND_SLAMS
-        or name in WTA_YEAR_END_FINAL
-        or name in ATP_YEAR_END_FINALS
+        or is_finals_name(name)
         or name in OLYMPICS
     )
 

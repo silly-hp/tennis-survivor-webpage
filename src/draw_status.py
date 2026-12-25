@@ -55,6 +55,9 @@ BRACKET_OPENING_ROUND = {
 }
 
 
+_DATE_RANGE_RE = re.compile(r"(20\d\d-\d\d-\d\d)\s*~\s*(20\d\d-\d\d-\d\d)")
+
+
 def beijing_now() -> datetime:
     return datetime.now(BEIJING_TZ).replace(tzinfo=None)
 
@@ -515,6 +518,33 @@ def fetch_draw_matches(
         logger.warning(f"Draw match fetch failed for {event_id}: {err}")
         return []
     return parse_completed_matches(html, tour)
+
+
+def fetch_draw_dates(
+    event_id: str, year: int, *, timeout: int = 60
+) -> Optional[tuple[str, str]]:
+    """``(start, end)`` ISO dates in the draw header; ``None`` when not shown.
+
+    A combined event lists one range per tour; the first one is used for both,
+    like every entry already in tournament_dates.json.
+    """
+    referer = f"https://www.live-tennis.cn/zh/draw/{event_id}/{year}"
+    try:
+        response = requests.get(
+            f"https://www.live-tennis.cn/zh/draw/ajax/{event_id}/{year}/device/0/horizontal/true",
+            headers={
+                "User-Agent": USER_AGENT,
+                "X-Requested-With": "XMLHttpRequest",
+                "Referer": referer,
+            },
+            timeout=timeout,
+        )
+        response.raise_for_status()
+    except requests.RequestException as err:
+        logger.warning(f"Draw dates fetch failed for {event_id} {year}: {err}")
+        return None
+    found = _DATE_RANGE_RE.search(response.text)
+    return (found.group(1), found.group(2)) if found else None
 
 
 def _parse_round_points(soup: BeautifulSoup, gender: str) -> dict[str, int]:

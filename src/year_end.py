@@ -19,46 +19,69 @@ from typing import Callable, Optional
 import pandas as pd
 
 from combined_finals import (
-    ATP_FINALS_EVENT_ID,
-    WTA_FINALS_EVENT_ID,
+    TOUR_CODES,
     YearEndResult,
     load_year_end,
     select_field,
 )
+from finals_settlement import FINALS_TYPE
 from home_weeks import load_calendar_json, week_monday
 from logger import get_logger
+from tournament_meta import (
+    classify_surface,
+    estimate_invalid_date,
+    format_expires,
+    format_expires_month,
+)
 
 logger = get_logger(__name__)
 
 WINDOW = pd.Timedelta(weeks=52)
-_FINALS = {"WTA": ("WS", WTA_FINALS_EVENT_ID), "ATP": ("MS", ATP_FINALS_EVENT_ID)}
+UNFINISHED = "未完赛"
 
 
 def _snapshot_path(data_dir: Path, season: int) -> Path:
     return Path(data_dir) / "year_end" / f"{int(season)}.json"
 
 
-def finals_weeks(season: int, data_dir: Path) -> Optional[dict[str, pd.Timestamp]]:
-    """Start Monday of each listed final; ``None`` when no calendar is cached."""
+def finals_events(season: int, data_dir: Path) -> Optional[dict[str, dict]]:
+    """Each tour's listed final; ``None`` when no calendar is cached."""
     calendar = load_calendar_json(Path(data_dir) / f"calendar_{int(season)}.json")
     if calendar.empty:
         return None
-    weeks = {}
-    for tour, (code, event_id) in _FINALS.items():
-        rows = calendar.loc[
-            (calendar["tour"] == code) & (calendar["event_id"].astype(str) == event_id)
-        ]
-        if not rows.empty:
-            weeks[tour] = pd.Timestamp(rows["week_start_date"].min()).normalize()
-    return weeks
+    finals = calendar.loc[calendar["type"] == FINALS_TYPE].sort_values("week_start_date")
+    events = {}
+    for tour, code in TOUR_CODES.items():
+        rows = finals.loc[finals["tour"] == code]
+        if rows.empty:
+            continue
+        row = rows.iloc[0]
+        week = pd.Timestamp(row["week_start_date"]).normalize()
+        city = str(row["city"]).strip()
+        expires = estimate_invalid_date(week)
+        events[tour] = {
+            "name": city,
+            "event_id": str(row["event_id"]),
+            "year": int(season),
+            "week": str(week.date()),
+            "surface": classify_surface(city, season),
+            "expires": format_expires(expires),
+            "expires_month": format_expires_month(expires),
+        }
+    return events
 
 
-def _finals_closed(season: int, data_dir: Path) -> bool:
+def _finals_closed(events: dict[str, dict], data_dir: Path) -> bool:
     """Both finals' score pages are frozen in the event cache."""
-    for code, event_id in _FINALS.values():
-        path = Path(data_dir) / "event_scores" / f"{code}_{event_id}_{int(season)}.json"
+    for tour, code in TOUR_CODES.items():
+        event = events.get(tour)
+        if event is None:
+            return False
+        name = f"{code}_{event['event_id']}_{event['year']}.json"
         try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload = json.loads(
+                (Path(data_dir) / "event_scores" / name).read_text(encoding="utf-8")
+            )
         except (OSError, ValueError):
             return False
         if not payload.get("completed") or not payload.get("rows"):
@@ -70,14 +93,13 @@ def _save(
     season: int,
     result: YearEndResult,
     roster: set[str],
-    weeks: dict[str, pd.Timestamp],
     data_dir: Path,
 ) -> None:
     path = _snapshot_path(data_dir, season)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "season": int(season),
-        "weeks": {tour: str(week.date()) for tour, week in weeks.items()},
+        "events": result.events,
         "field": {
             uid: {
                 "name": result.names.get(uid, ""),
@@ -95,7 +117,7 @@ def _save(
 
 def _read(
     season: int, data_dir: Path
-) -> Optional[tuple[YearEndResult, set[str], dict[str, pd.Timestamp]]]:
+) -> Optional[tuple[YearEndResult, set[str]]]:
     try:
         payload = json.loads(_snapshot_path(data_dir, season).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -109,9 +131,9 @@ def _read(
         names={uid: row["name"] for uid, row in field.items()},
         participated=set(field),
         locked=True,
+        events=payload["events"],
     )
-    weeks = {tour: pd.Timestamp(week) for tour, week in payload["weeks"].items()}
-    return result, set(field), weeks
+    return result, set(field)
 
 
 def season_year_end(
@@ -125,15 +147,25 @@ def season_year_end(
     """
     saved = _read(season, data_dir)
     if saved is not None:
-        return saved[0], saved[1]
-    weeks = finals_weeks(season, data_dir)
+        return saved
+    events = finals_events(season, data_dir)
     # Skip the requests until a final is listed; without a calendar, just try.
-    if weeks is not None and not weeks:
+    if events is not None and not events:
         return YearEndResult(), None
-    result = load_year_end(int(season))
+    ids = {tour: event["event_id"] for tour, event in (events or {}).items()}
+    result = load_year_end(int(season), ids or None)
+    result.events = events or {}
     roster = select_field(entries(result), result.participated, locked=result.locked)
-    if roster and weeks and len(weeks) == len(_FINALS) and _finals_closed(season, data_dir):
-        _save(season, result, roster, weeks, data_dir)
+    if roster and events and _finals_closed(events, data_dir):
+        waiting = [
+            uid for uid in roster
+            if UNFINISHED in (result.wta_status.get(uid), result.atp_status.get(uid))
+        ]
+        if waiting:
+            # The score pages are final, so some match results were not served.
+            logger.warning("联合年终 %s 有 %d 人未完赛，暂不定稿", season, len(waiting))
+        else:
+            _save(season, result, roster, data_dir)
     return result, roster
 
 
@@ -146,19 +178,21 @@ def rolling_year_end(
 ) -> YearEndResult:
     """Finals points inside the live board's 52 weeks, already cut to the field."""
     monday = week_monday(today)
-    started = {
-        tour for tour, week in (finals_weeks(season, data_dir) or {}).items() if week <= monday
-    }
+    listed = current.events or finals_events(season, data_dir) or {}
+    started = {tour for tour, event in listed.items() if pd.Timestamp(event["week"]) <= monday}
     previous = _read(season - 1, data_dir)
     out = YearEndResult(names=dict(current.names))
     for tour, attr in (("WTA", "wta_half"), ("ATP", "atp_half")):
         halves = getattr(current, attr)
         if roster is not None:
             halves = {uid: points for uid, points in halves.items() if uid in roster}
+        event = listed.get(tour)
         if not halves and previous is not None and tour not in started:
-            result, _field, weeks = previous
-            if monday < weeks[tour] + WINDOW:
-                halves = getattr(result, attr)
+            result, _field = previous
+            if monday < pd.Timestamp(result.events[tour]["week"]) + WINDOW:
+                halves, event = getattr(result, attr), result.events[tour]
                 out.names = {**result.names, **out.names}
         setattr(out, attr, dict(halves))
+        if event:
+            out.events[tour] = event
     return out

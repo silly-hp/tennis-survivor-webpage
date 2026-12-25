@@ -4,9 +4,8 @@ from __future__ import annotations
 from typing import Optional
 
 from points_calculation import (
-    ATP_YEAR_END_FINALS,
     GRAND_SLAMS,
-    WTA_YEAR_END_FINAL,
+    is_finals_name,
 )
 from tournament_meta import classify_level
 
@@ -103,7 +102,7 @@ def champion_type_label(
         return "奥运会"
     if name in GRAND_SLAMS:
         return "大满贯"
-    if name in ATP_YEAR_END_FINALS or name in WTA_YEAR_END_FINAL:
+    if is_finals_name(name, t):
         return "年终总决赛"
     level = classify_level(name, t)
     return _LEVEL_TO_CHAMPION_TYPE.get(level, level or "其他")

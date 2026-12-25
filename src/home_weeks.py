@@ -9,6 +9,7 @@ from typing import Any, Optional, Union
 
 import pandas as pd
 
+from finals_settlement import register_finals
 from write_config import build_replace_map, find_corresponding_week_events
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ def load_calendar_json(path: Union[str, Path]) -> pd.DataFrame:
     raw = pd.read_json(path, orient="table")
     if "week_start_date" in raw.columns:
         raw["week_start_date"] = pd.to_datetime(raw["week_start_date"])
+    register_finals(raw)
     return raw
 
 

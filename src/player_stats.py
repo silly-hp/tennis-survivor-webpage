@@ -12,28 +12,28 @@ import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
-from draw_status import DAY_SCORE_RE, USER_AGENT, beijing_now
+from draw_status import DAY_SCORE_RE, USER_AGENT, beijing_now, fetch_draw_dates
 from finals_settlement import finals_score_name
 from live_settlement import _as_key
 from logger import get_logger
 from parser import _strip_html, fetch_survivor_calendar_event_df, fetch_table
 from points_calculation import (
     ATP_MANDATORY,
-    ATP_YEAR_END_FINALS,
     GRAND_SLAMS,
     WTA1000_COMBINED,
     WTA1000_NON_COMBINED,
-    WTA_YEAR_END_FINAL,
     _calculate_points_atp,
     _calculate_points_wta,
+    is_finals_name,
     parse_events,
 )
+from season import FIRST_SEASON
 from site_html.types_meta import champion_type_label
 from tour_rules import TourRules, row_total
 
@@ -46,6 +46,7 @@ STATS_CACHE = Path(__file__).resolve().parent.parent / "data" / "player_events.j
 ROLLING_SCORE_CACHE = Path(__file__).resolve().parent.parent / "data" / "rolling_scores.json"
 TOUR_DATES_PATH = Path(__file__).resolve().parent.parent / "data" / "tournament_dates.json"
 SCORE_CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "event_scores"
+TOUR_DATES_SOURCE = "https://www.live-tennis.cn/zh/calendar_list/{year} draw pages"
 BYE_PICK = "轮空"
 # Forced zeros start with 2026 Indian Wells. Rankings update every Monday
 # except the Monday inside a two-week event.
@@ -779,6 +780,33 @@ def _tour_dates() -> dict[str, dict[str, str]]:
     return events if isinstance(events, dict) else {}
 
 
+def update_tour_dates(tours: Sequence[str] = ("atp", "wta")) -> int:
+    """Add the draw-page dates of every started event that has none yet."""
+    dates = _tour_dates()
+    today = beijing_now()
+    added = 0
+    for tour in tours:
+        for item in _load_calendar_rows(tour):
+            start = datetime.strptime(item["week_start_date"][:10], "%Y-%m-%d")
+            event_id, year = str(item.get("event_id") or ""), item.get("event_year")
+            if not event_id or not year or int(year) < FIRST_SEASON or start > today:
+                continue
+            key = f"{int(year)}:{event_id}"
+            if key in dates:
+                continue
+            found = fetch_draw_dates(event_id, int(year))
+            if found:
+                dates[key] = {"start": found[0], "end": found[1], "city": item.get("city") or ""}
+                added += 1
+    if added:
+        payload = {"source": TOUR_DATES_SOURCE, "events": dates}
+        TOUR_DATES_PATH.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
+        logger.info(f"tournament dates: {added} events added")
+    return added
+
+
 def _official_board(tour: str) -> tuple[dict[str, set[str]], dict[str, int], Optional[datetime]]:
     """Current official zeros, scores, and the board's Monday."""
     table = "MS" if tour == "atp" else "WS"
@@ -862,10 +890,7 @@ def _player_total(scores: dict[str, int], tour: str) -> tuple[int, int]:
         for name, score in scores.items()
         if _counts_in_points(name, score, tour)
     }
-    finals = ATP_YEAR_END_FINALS if tour == "atp" else WTA_YEAR_END_FINAL
-    for name in finals:
-        if raw.get(name) == 0:
-            raw.pop(name, None)
+    raw = {name: score for name, score in raw.items() if score or not is_finals_name(name, tour)}
     if not raw:
         return 0, 0
     calc = _calculate_points_atp if tour == "atp" else _calculate_points_wta
@@ -1406,6 +1431,11 @@ def update_player_stats_pages(
     # config ``year`` when called from main; else the year of this week's Monday
     now = beijing_now()
     season = season or (now - timedelta(days=now.weekday())).year
+    if refresh:
+        try:
+            update_tour_dates()
+        except Exception:
+            logger.exception("tournament dates not updated")
     for tour in tours:
         logger.info(f"building {tour.upper()} player stats (refresh={refresh})")
         df = build_player_stats(
