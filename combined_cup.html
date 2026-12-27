@@ -232,7 +232,7 @@ table.cup-tri td.low,table.cup-tri td.diag{background:var(--bg);color:transparen
 </section>
 <section class="block">
     <article class="ev-card cup-card cup-board">
-        <div class="cup-hd"><h2>联合杯积分</h2><span class="ev-eye" id="boardMeta">小组赛还没有赛果</span></div>
+        <div class="cup-hd"><h2>联合杯积分</h2></div>
         <div class="table-wrapper"><div id="boardTable"></div></div>
     </article>
 </section>
@@ -489,18 +489,10 @@ function judgePlayer(row){
 }
 function renderBoard(rows){
   const box = document.getElementById('boardTable');
-  const meta = document.getElementById('boardMeta');
-  if (!box || !meta) return;
+  if (!box) return;
   const judged = rows.map(judgePlayer).sort(function(a, b){
     return b.total - a.total || a.seed - b.seed;
   });
-  const decided = (resultsCache.ties || []).filter(function(tie){ return tie && tie.winner; }).length;
-  const regs = loadRegs();
-  let metaText = regs.length ? ('已报名 '+regs.length+' 人 · 入选 '+rows.length+' 人') : '还没有报名';
-  if (regs.length > rows.length) metaText += ' · '+(regs.length - rows.length)+' 人已报名但未入选';
-  if (!picksReady) metaText = '选人记录还没有读到';
-  else metaText += decided ? (' · 已判定 '+decided+' 场国家对阵') : ' · 小组赛还没有赛果';
-  meta.textContent = metaText;
   if (!picksReady){
     box.innerHTML = '<div class="rest-sub" style="padding:4px 2px 0">选人记录还没有读到，暂时不能判定。</div>';
     return;
@@ -866,7 +858,7 @@ document.getElementById('cupDays').addEventListener('click', function(ev){
   render();
 });
 Promise.all([refreshRegs(), refreshResults()]).then(render).catch(function(){
-  document.getElementById('boardMeta').textContent = '名单暂时没有读到，请刷新页面。';
+  document.getElementById('boardTable').innerHTML = '<div class="rest-sub" style="padding:4px 2px 0">名单暂时没有读到，请刷新页面。</div>';
 });
 setInterval(function(){ Promise.all([refreshRegs(), refreshResults()]).then(render).catch(function(){}); }, 15000);
 tick();
