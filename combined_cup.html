@@ -558,7 +558,7 @@ function renderOrder(){
       return '<tr>'+lead+'<td>'+esc(match[0])+'</td><td>'+esc(match[1])+' vs '+esc(match[2])+'</td><td class="when">'+esc(match[3])+'</td></tr>';
     }).join('');
   }).join('');
-  box.innerHTML = '<h3>当天具体对阵</h3><p>每场国家对阵含男单、女单和混双。时间已换成北京时间。</p><div class="table-wrapper"><table class="cup-order-table"><thead><tr><th>国家对阵</th><th>项目</th><th>对阵</th><th>北京时间</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  box.innerHTML = '<h3>当天具体对阵</h3><div class="table-wrapper"><table class="cup-order-table"><thead><tr><th>国家对阵</th><th>项目</th><th>对阵</th><th>北京时间</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function table(rows){
   if (!rows.length) return '<div class="rest-sub" style="padding:4px 2px 0">还没有人报名。</div>';
