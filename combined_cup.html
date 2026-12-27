@@ -85,6 +85,22 @@ body.dark .cup-msg.ok{color:#7dcea0;}
 .cup-day{font:inherit;font-size:14px;font-weight:700;flex:1;min-width:76px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;}
 .cup-day[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff;}
 .cup-cities{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+.cup-order{margin-top:16px;}
+.cup-order h3{margin:0 0 6px;font-family:"Songti SC","STSong",serif;font-size:20px;}
+.cup-order p{margin:0 0 10px;color:var(--muted);font-size:13px;}
+.cup-order .table-wrapper{max-height:none;}
+table.cup-order-table{width:100%;border-collapse:collapse;background:var(--surface);font-size:13px;}
+table.cup-order-table th,table.cup-order-table td{padding:8px 10px;border-bottom:1px solid var(--border2);text-align:left;vertical-align:middle;color:var(--ink);}
+table.cup-order-table th{background:var(--th-bg);color:var(--th-text);font-weight:500;font-size:12px;white-space:nowrap;}
+table.cup-order-table td.tie{font-weight:700;white-space:nowrap;}
+table.cup-order-table td.tie span{display:block;margin-top:2px;font-weight:500;color:var(--muted);font-size:12px;}
+table.cup-order-table td.when{white-space:nowrap;font-weight:700;}
+table.cup-order-table tbody tr:nth-child(3n) td{border-bottom:1px solid var(--border);}
+@media(max-width:640px){
+  table.cup-order-table th,table.cup-order-table td{padding:7px 6px;font-size:12px;}
+  table.cup-order-table td.tie,table.cup-order-table td.tie span,table.cup-order-table td.when{white-space:normal;}
+  table.cup-order-table td.when{width:4.6em;}
+}
 .cup-city{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 12px 4px;}
 .cup-city h3{margin:0 0 12px;font-family:"Songti SC","STSong",serif;font-size:20px;}
 .cup-empty{color:var(--muted);text-align:center;padding:36px 8px 44px;}
@@ -213,6 +229,7 @@ table.cup-tri td.low,table.cup-tri td.diag{background:var(--bg);color:transparen
         <button type="button" class="cup-day" data-day="6" aria-pressed="false">1月6日</button>
     </div>
     <div class="cup-cities" id="cupCities"></div>
+    <div class="cup-order" id="cupOrder"></div>
 </section>
 <dialog id="pickDlg" class="cup-dlg">
     <form>
@@ -379,6 +396,98 @@ const GROUP_STAGE = [
   {id:'D', city:'悉尼', seeds:[4,10,15], ties:[[0,2,2],[1,2,3],[0,1,6]]},
   {id:'F', city:'悉尼', seeds:[6,8,13], ties:[[0,2,3],[1,2,4],[0,1,6]]}
 ];
+const ORDER = [
+  {day:1, city:'珀斯', zone:'北京时间', group:'A', left:'克罗地亚', right:'哈萨克斯坦', matches:[
+    ['男单','普里兹米奇','舍夫琴科','10:00 开赛'],
+    ['女单','维基奇','普汀塞娃','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:1, city:'珀斯', zone:'北京时间', group:'E', left:'波兰', right:'瑞士', matches:[
+    ['女单','赫瓦林斯卡','本西奇','不早于 17:00'],
+    ['男单','胡尔卡奇','基姆','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:2, city:'悉尼', zone:'北京时间', group:'D', left:'法国', right:'英国', matches:[
+    ['女单','帕里','拉杜卡努','07:30 开赛'],
+    ['男单','菲斯','费里','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:2, city:'悉尼', zone:'北京时间', group:'B', left:'捷克', right:'希腊', matches:[
+    ['女单','诺斯科娃','萨卡里','不早于 14:30'],
+    ['男单','莱赫奇卡','西西帕斯','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:2, city:'珀斯', zone:'北京时间', group:'C', left:'意大利', right:'丹麦', matches:[
+    ['女单','科恰雷托','陶森','10:00 开赛'],
+    ['男单','科博利','鲁内','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:2, city:'珀斯', zone:'北京时间', group:'A', left:'美国', right:'哈萨克斯坦', matches:[
+    ['女单','高芙','普汀塞娃','不早于 17:00'],
+    ['男单','谢尔顿','舍夫琴科','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:3, city:'悉尼', zone:'北京时间', group:'F', left:'比利时', right:'阿根廷', matches:[
+    ['男单','布洛克斯','埃切韦里','07:30 开赛'],
+    ['女单','梅尔滕斯','谢拉','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:3, city:'悉尼', zone:'北京时间', group:'D', left:'澳大利亚', right:'英国', matches:[
+    ['女单','吉布森','拉杜卡努','不早于 14:30'],
+    ['男单','土方凛辉','费里','不早于 16:00'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:3, city:'珀斯', zone:'北京时间', group:'E', left:'德国', right:'瑞士', matches:[
+    ['男单','汉夫曼','基姆','10:00 开赛'],
+    ['女单','科帕奇','本西奇','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:3, city:'珀斯', zone:'北京时间', group:'C', left:'加拿大', right:'意大利', matches:[
+    ['女单','姆博科','科恰雷托','不早于 17:00'],
+    ['男单','阿利亚西姆','科博利','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:4, city:'悉尼', zone:'北京时间', group:'B', left:'捷克', right:'匈牙利', matches:[
+    ['男单','莱赫奇卡','毛罗然','07:30 开赛'],
+    ['女单','诺斯科娃','邦达尔','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:4, city:'悉尼', zone:'北京时间', group:'F', left:'西班牙', right:'阿根廷', matches:[
+    ['女单','巴多萨','谢拉','不早于 14:30'],
+    ['男单','霍达尔','埃切韦里','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:4, city:'珀斯', zone:'北京时间', group:'E', left:'波兰', right:'德国', matches:[
+    ['男单','胡尔卡奇','汉夫曼','10:00 开赛'],
+    ['女单','赫瓦林斯卡','科帕奇','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:4, city:'珀斯', zone:'北京时间', group:'A', left:'美国', right:'克罗地亚', matches:[
+    ['男单','谢尔顿','普里兹米奇','不早于 17:00'],
+    ['女单','高芙','维基奇','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:5, city:'悉尼', zone:'北京时间', group:'B', left:'希腊', right:'匈牙利', matches:[
+    ['女单','萨卡里','邦达尔','07:30 开赛'],
+    ['男单','西西帕斯','毛罗然','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:5, city:'悉尼', zone:'北京时间', group:'D', left:'法国', right:'澳大利亚', matches:[
+    ['女单','帕里','吉布森','不早于 14:30'],
+    ['男单','菲斯','土方凛辉','不早于 16:00'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:5, city:'珀斯', zone:'北京时间', group:'C', left:'加拿大', right:'丹麦', matches:[
+    ['女单','姆博科','陶森','10:00 开赛'],
+    ['男单','阿利亚西姆','鲁内','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]},
+  {day:6, city:'悉尼', zone:'北京时间', group:'F', left:'比利时', right:'西班牙', matches:[
+    ['女单','梅尔滕斯','巴多萨','07:30 开赛'],
+    ['男单','布洛克斯','霍达尔','紧接前场'],
+    ['混双','待定','待定','紧接前场']
+  ]}
+];
 let pickDay = 1;
 let lastLive = [];
 function countryName(country){
@@ -431,6 +540,25 @@ function renderSchedule(rows){
     const body = groups.length ? groups.map(function(group){ return groupTable(group, bySeed); }).join('') : '<div class="cup-empty">当天没有小组赛</div>';
     return '<div class="cup-city"><h3>'+city+'</h3>'+body+'</div>';
   }).join('');
+  renderOrder();
+}
+function countryLabel(name){
+  const slot = DRAW.filter(function(item){ return countryName(item.country) === name; })[0];
+  return slot ? slot.country : name;
+}
+function renderOrder(){
+  const box = document.getElementById('cupOrder');
+  if (!box) return;
+  const ties = ORDER.filter(function(tie){ return tie.day === pickDay; });
+  const rows = ties.map(function(tie){
+    return tie.matches.map(function(match, i){
+      const lead = i === 0
+        ? '<td class="tie" rowspan="3">'+esc(countryLabel(tie.left))+' vs '+esc(countryLabel(tie.right))+'<span>'+esc(tie.group)+'组 · '+esc(tie.city)+'</span></td>'
+        : '';
+      return '<tr>'+lead+'<td>'+esc(match[0])+'</td><td>'+esc(match[1])+' vs '+esc(match[2])+'</td><td class="when">'+esc(match[3])+'</td></tr>';
+    }).join('');
+  }).join('');
+  box.innerHTML = '<h3>当天具体对阵</h3><p>每场国家对阵含男单、女单和混双。时间已换成北京时间。</p><div class="table-wrapper"><table class="cup-order-table"><thead><tr><th>国家对阵</th><th>项目</th><th>对阵</th><th>北京时间</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function table(rows){
   if (!rows.length) return '<div class="rest-sub" style="padding:4px 2px 0">还没有人报名。</div>';
