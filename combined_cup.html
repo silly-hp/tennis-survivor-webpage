@@ -134,6 +134,8 @@ table.cup-tri td.on{background:var(--primary-dim);color:var(--primary-dark);font
 table.cup-tri td.low,table.cup-tri td.diag{background:var(--bg);color:transparent;}
 .cup-cell{font:inherit;font-size:13px;font-weight:700;color:inherit;width:100%;min-height:36px;border:0;background:transparent;cursor:pointer;padding:7px 6px;}
 .cup-cell:hover,.cup-cell:focus-visible{background:var(--primary-rim);}
+table.cup-tri td.on.locked{background:var(--surface2);color:var(--ink2);}
+.cup-cell:disabled{cursor:not-allowed;background:transparent;}
 .cup-dlg{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);margin:0;border:1px solid var(--border);border-radius:16px;padding:0;background:var(--surface);color:var(--ink);width:min(420px, calc(100% - 32px));max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 16px 40px rgba(5,20,32,.18);}
 .cup-dlg::backdrop{background:rgba(5,20,32,.45);}
 .cup-dlg form{display:flex;flex-direction:column;gap:12px;padding:20px;}
@@ -237,7 +239,7 @@ table.cup-tri td.low,table.cup-tri td.diag{background:var(--bg);color:transparen
     </article>
 </section>
 <section class="block">
-    <h2 class="block-hd">小组赛日程 <span class="block-note">点一天，只看当天有比赛的小组。点格子选出这场的胜者，下拉框里是这一组要选的玩家。</span></h2>
+    <h2 class="block-hd">小组赛日程 <span class="block-note">点一天，只看当天有比赛的小组。点格子选出这场的胜者，下拉框里是这一组要选的玩家。这场国家对阵的第一场比赛开打后停止选人，一方赢下两场即自动结算。</span></h2>
     <div class="cup-days" id="cupDays">
         <button type="button" class="cup-day" data-day="1" aria-pressed="true">1月1日</button>
         <button type="button" class="cup-day" data-day="2" aria-pressed="false">1月2日</button>
@@ -308,6 +310,8 @@ let regsCache = [];
 let picksCache = [];
 let picksReady = false;
 let resultsCache = {ties:[], knockout:[]};
+let liveResults = [];
+const LOCKED_HINT = '这场比赛已经开始，不能再选。';
 const players = RAW.map(function(row){
   return {name:row[0], atp:row[1], wta:row[2], comb:row[1]+row[2], atpPos:row[3], wtaPos:row[4]};
 });
@@ -382,6 +386,7 @@ async function refreshRegs(){
   const data = await res.json();
   regsCache = data.names || [];
   picksCache = Array.isArray(data.picks) ? data.picks : [];
+  liveResults = Array.isArray(data.results) ? data.results : [];
   picksReady = true;
 }
 async function refreshResults(){
@@ -417,12 +422,42 @@ function loadPicks(){
 function tieKey(group, left, right){
   return String(group || '').replace('组','') + '|' + [countryName(left), countryName(right)].sort().join('|');
 }
-function winnerOf(group, left, right){
+function findResult(list, group, left, right){
   const key = tieKey(group, left, right);
-  const hit = (resultsCache.ties || []).filter(function(tie){
-    return tie && tie.winner && tieKey(tie.group, tie.left, tie.right) === key;
-  })[0];
-  return hit ? countryName(hit.winner) : '';
+  return (list || []).filter(function(tie){
+    return tie && tieKey(tie.group, tie.left, tie.right) === key;
+  })[0] || null;
+}
+function winnerOf(group, left, right){
+  // A winner written into data/cup_results.json overrides the automatic one.
+  const manual = findResult(resultsCache.ties, group, left, right);
+  if (manual && manual.winner) return countryName(manual.winner);
+  const live = findResult(liveResults, group, left, right);
+  return live && live.winner ? countryName(live.winner) : '';
+}
+function lockedOf(group, left, right){
+  if (winnerOf(group, left, right)) return true;
+  return [findResult(resultsCache.ties, group, left, right), findResult(liveResults, group, left, right)]
+    .some(function(tie){ return !!(tie && tie.locked); });
+}
+// Tie score with `left` first, or '' before any match is won.
+function scoreOf(group, left, right){
+  const live = findResult(liveResults, group, left, right);
+  const found = live && /^(\d)-(\d)$/.exec(String(live.score || ''));
+  if (!found || (found[1] === '0' && found[2] === '0')) return '';
+  const winner = winnerOf(group, left, right);
+  if (winner && winner !== countryName(live.winner || '')) return '';
+  return countryName(live.left) === countryName(left) ? found[1]+'-'+found[2] : found[2]+'-'+found[1];
+}
+function statusOf(group, left, right){
+  const winner = winnerOf(group, left, right);
+  if (winner){
+    const won = scoreOf(group, winner, winner === countryName(left) ? right : left);
+    return winner+'胜'+(won ? ' '+won : '');
+  }
+  const score = scoreOf(group, left, right);
+  if (lockedOf(group, left, right)) return '已开赛'+(score ? ' '+score : '')+' · 停止选人';
+  return '';
 }
 function pickOf(name, group, left, right){
   const key = tieKey(group, left, right);
@@ -539,7 +574,7 @@ const GROUP_STAGE = [
   {id:'C', city:'珀斯', seeds:[3,9,18], ties:[[1,2,2],[0,1,3],[0,2,5]]},
   {id:'E', city:'珀斯', seeds:[5,12,16], ties:[[0,2,1],[1,2,3],[0,1,4]]},
   {id:'B', city:'悉尼', seeds:[2,7,14], ties:[[0,1,2],[0,2,4],[1,2,5]]},
-  {id:'D', city:'悉尼', seeds:[4,10,15], ties:[[0,2,2],[1,2,3],[0,1,6]]},
+  {id:'D', city:'悉尼', seeds:[4,10,15], ties:[[0,2,2],[1,2,3],[0,1,5]]},
   {id:'F', city:'悉尼', seeds:[6,8,13], ties:[[0,2,3],[1,2,4],[0,1,6]]}
 ];
 const ORDER = [
@@ -634,7 +669,10 @@ const ORDER = [
     ['混双','待定','待定','紧接前场']
   ]}
 ];
-let pickDay = 1;
+let pickDay = (function(){
+  const day = Math.floor((Date.now() - Date.parse('2027-01-01T00:00:00+08:00')) / 86400000) + 1;
+  return Math.min(6, Math.max(1, day));
+})();
 let lastLive = [];
 function countryName(country){
   const parts = String(country).split(' ');
@@ -660,9 +698,10 @@ function groupTable(group, bySeed){
       const day = tieDay[i+','+j];
       const leftName = countryName(DRAW[group.seeds[i] - 1].country);
       const rightName = countryName(DRAW[group.seeds[j] - 1].country);
-      const winner = winnerOf(group.id, leftName, rightName);
-      const mark = winner ? '<span class="who">'+esc(winner)+'胜</span>' : '';
+      const status = statusOf(group.id, leftName, rightName);
+      const mark = status ? '<span class="who">'+esc(status)+'</span>' : '';
       if (day !== pickDay) return '<td class="match">1月'+day+'日'+mark+'</td>';
+      if (lockedOf(group.id, leftName, rightName)) return '<td class="on locked"><button type="button" class="cup-cell" disabled>1月'+day+'日'+mark+'</button></td>';
       return '<td class="on"><button type="button" class="cup-cell" data-gid="'+group.id+'" data-i="'+i+'" data-j="'+j+'">1月'+day+'日'+mark+'</button></td>';
     }).join('');
     return '<tr><th>'+label(seed)+'</th>'+cells+'</tr>';
@@ -702,9 +741,9 @@ function renderOrder(){
   const ties = ORDER.filter(function(tie){ return tie.day === pickDay; });
   const rows = ties.map(function(tie){
     return tie.matches.map(function(match, i){
-      const winner = winnerOf(tie.group, tie.left, tie.right);
+      const status = statusOf(tie.group, tie.left, tie.right);
       const lead = i === 0
-        ? '<td class="tie" rowspan="3">'+esc(countryLabel(tie.left))+' vs '+esc(countryLabel(tie.right))+'<span>'+esc(tie.group)+'组 · '+esc(tie.city)+(winner ? ' · '+winner+'胜' : '')+'</span></td>'
+        ? '<td class="tie" rowspan="3">'+esc(countryLabel(tie.left))+' vs '+esc(countryLabel(tie.right))+'<span>'+esc(tie.group)+'组 · '+esc(tie.city)+(status ? ' · '+esc(status) : '')+'</span></td>'
         : '';
       return '<tr>'+lead+'<td>'+esc(match[0])+'</td><td>'+esc(match[1])+' vs '+esc(match[2])+'</td><td class="when">'+esc(match[3])+'</td></tr>';
     }).join('');
@@ -738,6 +777,7 @@ function render(){
   lastLive = live;
   renderSchedule(live);
   renderBoard(live);
+  syncPickLock();
   document.getElementById('deadlineBox').classList.toggle('closed', isClosed);
   if (isClosed){
     document.getElementById('deadlineSub').textContent = '报名已截止。正式名单已按已报名的人冻结。';
@@ -762,6 +802,12 @@ function sideCard(seed){
 }
 function setPickHint(text){
   document.getElementById('pickHint').textContent = text;
+}
+function syncPickLock(){
+  const locked = !!pickState && (!!pickState.locked || lockedOf(pickState.group, pickState.left, pickState.right));
+  document.getElementById('pickSubmit').disabled = locked;
+  if (locked) setPickHint(LOCKED_HINT);
+  return locked;
 }
 function openPick(groupId, i, j){
   const group = GROUP_STAGE.filter(function(item){ return item.id === groupId; })[0];
@@ -789,10 +835,11 @@ function openPick(groupId, i, j){
   pickState = {group: group.id, day: day ? day[2] : 0, left: countryName(DRAW[left - 1].country), right: countryName(DRAW[right - 1].country)};
   pickChoice = '';
   setPickHint('先点你选的胜者，再选玩家并填写报名时的密码。');
+  syncPickLock();
   document.getElementById('pickDlg').showModal();
 }
 function submitPick(){
-  if (!pickState) return;
+  if (!pickState || syncPickLock()) return;
   if (!pickChoice){ setPickHint('先点你选的胜者。'); return; }
   const name = document.getElementById('pickPlayer').value;
   const code = document.getElementById('pickCode').value.trim();
@@ -815,6 +862,7 @@ function submitPick(){
     return;
   }
   setPickHint('正在提交…');
+  const sent = pickState;
   fetch(CUP_RELAY, {
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -823,14 +871,19 @@ function submitPick(){
       name:name,
       code:code,
       group:pickState.group,
-      day:pickState.day,
+      day:(pickState.group === 'D' && pickState.day === 5) ? 6 : pickState.day,
       left:pickState.left,
       right:pickState.right,
       choice:pickChoice
     })
   }).then(function(res){ return res.json().then(function(data){ return {ok:res.ok, data:data}; }); })
     .then(function(result){
-      if (!result.ok){ setPickHint((result.data && result.data.error) || '提交失败'); return; }
+      if (!result.ok){
+        const error = (result.data && result.data.error) || '提交失败';
+        setPickHint(error);
+        if (error === LOCKED_HINT){ sent.locked = true; syncPickLock(); }
+        return;
+      }
       setPickHint('已提交，选择马上记下。');
     }).catch(function(){ setPickHint('提交失败，请稍后再试。'); });
 }
