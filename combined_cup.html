@@ -311,6 +311,34 @@ let picksCache = [];
 let picksReady = false;
 let resultsCache = {ties:[], knockout:[]};
 let liveResults = [];
+let lineupCache = [];
+const PLAYER_ZH = {
+  'Dino Prizmic':'普里兹米奇','Aleksandr Shevchenko':'舍夫琴科','Donna Vekic':'维基奇','Yulia Putintseva':'普汀塞娃',
+  'Mate Pavic':'帕维奇','Zhibek Kulambayeva':'库兰巴耶娃','Maja Chwalinska':'赫瓦林斯卡','Belinda Bencic':'本西奇',
+  'Hubert Hurkacz':'胡尔卡奇','Jerome Kym':'基姆','Jan Zielinski':'泽林斯基','Jakub Paul':'雅各布·保罗',
+  'Diane Parry':'帕里','Emma Raducanu':'拉杜卡努','Arthur Fils':'菲斯','Arthur Fery':'费里',
+  'Leolia Jeanjean':'让让','Manuel Guinard':'吉纳尔','Olivia Nicholls':'尼科尔斯','Neal Skupski':'斯库普斯基',
+  'Laura Samson':'萨姆森','Maria Sakkari':'萨卡里','Jiri Lehecka':'莱赫奇卡','Stefanos Tsitsipas':'西西帕斯',
+  'Jesika Maleckova':'马列科娃','Petr Nouza':'诺扎','Elisabetta Cocciaretto':'科恰雷托','Clara Tauson':'陶森',
+  'Flavio Cobolli':'科博利','Holger Rune':'鲁内','Angelica Moratelli':'莫拉泰利','Andrea Pellegrino':'佩莱格里诺',
+  'Coco Gauff':'高芙','Ben Shelton':'谢尔顿','Christian Harrison':'哈里森','Dmitry Popko':'波普科',
+  'Alexander Blockx':'布洛克斯','Tomas Martin Etcheverry':'埃切韦里','Elise Mertens':'梅尔滕斯','Solana Sierra':'谢拉',
+  'Talia Gibson':'吉布森','Rinky Hijikata':'土方凛辉','Yannick Hanfmann':'汉夫曼','Tamara Korpatsch':'科帕奇',
+  'Victoria Mboko':'姆博科','Felix Auger-Aliassime':'阿利亚西姆','Linda Noskova':'诺斯科娃','Anna Bondar':'邦达尔',
+  'Fabian Marozsan':'毛罗然','Paula Badosa':'巴多萨','Rafael Jodar':'霍达尔'
+};
+function zhPlayer(name){
+  return PLAYER_ZH[name] || name;
+}
+function pairText(players){
+  return (players || []).map(zhPlayer).join(' / ');
+}
+function lineupOf(group, left, right){
+  const key = tieKey(group, left, right);
+  return (lineupCache || []).filter(function(item){
+    return item && tieKey(item.group, item.left, item.right) === key;
+  })[0] || null;
+}
 const LOCKED_HINT = '这场比赛已经开始，不能再选。';
 const players = RAW.map(function(row){
   return {name:row[0], atp:row[1], wta:row[2], comb:row[1]+row[2], atpPos:row[3], wtaPos:row[4]};
@@ -387,6 +415,7 @@ async function refreshRegs(){
   regsCache = data.names || [];
   picksCache = Array.isArray(data.picks) ? data.picks : [];
   liveResults = Array.isArray(data.results) ? data.results : [];
+  if (Array.isArray(data.lineups)) lineupCache = data.lineups;
   picksReady = true;
 }
 async function refreshResults(){
@@ -581,32 +610,32 @@ const ORDER = [
   {day:1, city:'珀斯', zone:'北京时间', group:'A', left:'克罗地亚', right:'哈萨克斯坦', matches:[
     ['男单','普里兹米奇','舍夫琴科','10:00 开赛'],
     ['女单','维基奇','普汀塞娃','紧接前场'],
-    ['混双','待定','待定','紧接前场']
+    ['混双','维基奇 / 帕维奇','库兰巴耶娃 / 舍夫琴科','紧接前场']
   ]},
   {day:1, city:'珀斯', zone:'北京时间', group:'E', left:'波兰', right:'瑞士', matches:[
     ['女单','赫瓦林斯卡','本西奇','不早于 17:00'],
     ['男单','胡尔卡奇','基姆','紧接前场'],
-    ['混双','待定','待定','紧接前场']
+    ['混双','赫瓦林斯卡 / 泽林斯基','本西奇 / 雅各布·保罗','紧接前场']
   ]},
   {day:2, city:'悉尼', zone:'北京时间', group:'D', left:'法国', right:'英国', matches:[
     ['女单','帕里','拉杜卡努','07:30 开赛'],
     ['男单','菲斯','费里','紧接前场'],
-    ['混双','待定','待定','紧接前场']
+    ['混双','让让 / 吉纳尔','尼科尔斯 / 斯库普斯基','紧接前场']
   ]},
   {day:2, city:'悉尼', zone:'北京时间', group:'B', left:'捷克', right:'希腊', matches:[
     ['女单','诺斯科娃','萨卡里','不早于 14:30'],
     ['男单','莱赫奇卡','西西帕斯','紧接前场'],
-    ['混双','待定','待定','紧接前场']
+    ['混双','马列科娃 / 诺扎','萨卡里 / 西西帕斯','紧接前场']
   ]},
   {day:2, city:'珀斯', zone:'北京时间', group:'C', left:'意大利', right:'丹麦', matches:[
     ['女单','科恰雷托','陶森','10:00 开赛'],
     ['男单','科博利','鲁内','紧接前场'],
-    ['混双','待定','待定','紧接前场']
+    ['混双','莫拉泰利 / 佩莱格里诺','陶森 / 鲁内','紧接前场']
   ]},
   {day:2, city:'珀斯', zone:'北京时间', group:'A', left:'美国', right:'哈萨克斯坦', matches:[
     ['女单','高芙','普汀塞娃','不早于 17:00'],
     ['男单','谢尔顿','舍夫琴科','紧接前场'],
-    ['混双','待定','待定','紧接前场']
+    ['混双','高芙 / 哈里森','库兰巴耶娃 / 波普科','紧接前场']
   ]},
   {day:3, city:'悉尼', zone:'北京时间', group:'F', left:'比利时', right:'阿根廷', matches:[
     ['男单','布洛克斯','埃切韦里','07:30 开赛'],
@@ -745,7 +774,17 @@ function renderOrder(){
       const lead = i === 0
         ? '<td class="tie" rowspan="3">'+esc(countryLabel(tie.left))+' vs '+esc(countryLabel(tie.right))+'<span>'+esc(tie.group)+'组 · '+esc(tie.city)+(status ? ' · '+esc(status) : '')+'</span></td>'
         : '';
-      return '<tr>'+lead+'<td>'+esc(match[0])+'</td><td>'+esc(match[1])+' vs '+esc(match[2])+'</td><td class="when">'+esc(match[3])+'</td></tr>';
+      let left = match[1], right = match[2], when = match[3];
+      if (match[0] === '混双'){
+        const lineup = lineupOf(tie.group, tie.left, tie.right);
+        if (lineup && lineup.leftPlayers && lineup.leftPlayers.length && lineup.rightPlayers && lineup.rightPlayers.length){
+          const sameSide = countryName(lineup.left) === tie.left;
+          left = pairText(sameSide ? lineup.leftPlayers : lineup.rightPlayers);
+          right = pairText(sameSide ? lineup.rightPlayers : lineup.leftPlayers);
+          if (lineup.score) when = lineup.score;
+        }
+      }
+      return '<tr>'+lead+'<td>'+esc(match[0])+'</td><td>'+esc(left)+' vs '+esc(right)+'</td><td class="when">'+esc(when)+'</td></tr>';
     }).join('');
   }).join('');
   box.innerHTML = '<h3>当天具体对阵</h3><div class="table-wrapper"><table class="cup-order-table"><thead><tr><th>国家对阵</th><th>项目</th><th>对阵</th><th>北京时间</th></tr></thead><tbody>'+rows+'</tbody></table></div>' + dayBoardHtml(ties);
